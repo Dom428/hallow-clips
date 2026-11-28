@@ -47,9 +47,9 @@ namespace HallowClips
             slider.ValueChanged += (s, e) => { if (Math.Abs(slider.Value - start) > 0.0005) Pick(slider.Value); };
             sp.Children.Add(slider);
             var row = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
-            var listen = new Button { Content = "Listen", Style = (Style)FindResource("Btn"), Padding = new Thickness(12, 4, 12, 4), ToolTip = "Play the part you picked" };
+            var listen = new Button { Content = "Listen", Style = (Style)FindResource("Ghost"), Padding = new Thickness(12, 4, 12, 4), ToolTip = "Play the part you picked" };
             listen.Click += (s, e) => Listen(); DockPanel.SetDock(listen, Dock.Right); row.Children.Add(listen);
-            when = new TextBlock { Foreground = Accent.Brush, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center }; row.Children.Add(when);
+            when = new TextBlock { FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center }; row.Children.Add(when);
             sp.Children.Add(row);
             sp.Children.Add(new TextBlock { Text = "Listening to: " + track, Foreground = (Brush)FindResource("Muted"), Margin = new Thickness(0, 4, 0, 0) });
             sp.Children.Add(Chips("Length", new[] { "0.2", "0.35", "0.5", "0.8" }.Select(x => Tuple.Create(x, x.TrimStart('0') + " s")), "0.35", v => { len = double.Parse(v, CultureInfo.InvariantCulture); slider.Maximum = Math.Max(0.01, dur - len); Pick(start); }));

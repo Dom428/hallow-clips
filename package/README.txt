@@ -7,6 +7,9 @@ HOW TO INSTALL
 4. The first time, click "Set up FFmpeg" - it downloads the free FFmpeg recorder (about 171 MB) from GitHub
    and checks it before use.
 
+WHAT'S NEW IN 1.17
+- A cleaner, calmer look matching Hallow Hub: Clips and Settings tabs, settings in groups, quiet buttons, clip rows that show their buttons when you point at them, slim scroll bars - in light and dark.
+
 WHAT'S NEW IN 1.16
 - Auto highlights (Settings, off unless you pick it): teach Clips your game's kill sound from one of your clips (... > Teach the kill sound). While you play it listens for it in the game's sound - never inside the game - and adds a marker or saves a clip by itself. Loud moments is there too.
 - Keep clips: clips older than 30 days, 90 days or a year go to the Recycle Bin by themselves (favourites stay).
@@ -91,7 +94,7 @@ HOW IT WORKS
 - 15 s to 2 min clips, 30 or 60 fps, three quality levels, pick your screen.
 - Highlight reel (above your clips): tick clips, order them, join them into one video in the Highlights folder.
 - The ... button on a clip: set a title, pick its thumbnail, export a GIF or a 9:16 phone version.
-- Settings (the Settings button): webcam in a corner of your clips, and "keep the replay in memory" to spare your SSD.
+- Settings (the Settings tab): webcam in a corner of your clips, and "keep the replay in memory" to spare your SSD.
 - Ctrl+Alt+P saves a screenshot (Videos\Hallow Clips\<game>\Screenshots). Ctrl+Alt+B marks a moment while recording -
   markers become chapters in the clip and jump points when you trim.
 - Ctrl+Alt+R (or Record session) records everything until you press it again - saved as an MP4 in the same folder.

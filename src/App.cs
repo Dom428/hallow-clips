@@ -28,14 +28,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Clips")]
 [assembly: AssemblyProduct("Hallow Clips")]
 [assembly: AssemblyDescription("Instant replay: save the last moments of your game")]
-[assembly: AssemblyVersion("1.16.0.0")]
-[assembly: AssemblyFileVersion("1.16.0.0")]
+[assembly: AssemblyVersion("1.17.0.0")]
+[assembly: AssemblyFileVersion("1.17.0.0")]
 
 namespace HallowClips
 {
     public static class Program
     {
-        public const string Version = "1.16";
+        public const string Version = "1.17";
         // tests: no pop-ups, no tray icon, no balloons, no update check (they go to logs in the test data folder)
         public static bool Quiet { get { return Environment.GetEnvironmentVariable("HALLOWCLIPS_TEST_QUIET") == "1"; } }
         [STAThread]
@@ -521,73 +521,110 @@ namespace HallowClips
         TextBlock statusText;
         void Status(string m) { if (statusText != null) statusText.Text = m; }
 
+        // v1.17: the Hallow Hub look - a slim top bar with text tabs (Clips / Settings), the one accent button (Save a clip now),
+        // settings in groups, quiet clip rows and a slim status bar at the bottom
         UIElement Build()
         {
-            var root = new DockPanel { Margin = new Thickness(24, 14, 24, 14) };
-            var head = new DockPanel { Margin = new Thickness(0, 0, 0, 14) }; DockPanel.SetDock(head, Dock.Top);
-            var title = new StackPanel { Orientation = Orientation.Horizontal };
-            try { title.Children.Add(new Image { Source = AppIcon(), Width = 30, Height = 30, Margin = new Thickness(0, 0, 10, 0) }); } catch { }
-            title.Children.Add(new TextBlock { Text = "HALLOW", FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Accent.Brush, VerticalAlignment = VerticalAlignment.Center });
-            title.Children.Add(new TextBlock { Text = " CLIPS", FontSize = 22, FontWeight = FontWeights.Light, VerticalAlignment = VerticalAlignment.Center });
+            var outer = new DockPanel();
+            // ---- top bar: logo, tabs, then Update (when there is one), Record session and Save a clip now
+            var head = new DockPanel { Height = 56, Margin = new Thickness(20, 0, 20, 0) }; DockPanel.SetDock(head, Dock.Top);
+            var title = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            try { title.Children.Add(new Image { Source = AppIcon(), Width = 26, Height = 26, Margin = new Thickness(0, 0, 10, 0) }); } catch { }
+            wordmark = new StackPanel { Orientation = Orientation.Horizontal };
+            wordmark.Children.Add(new TextBlock { Text = "HALLOW", FontSize = 17, FontWeight = FontWeights.Bold, Foreground = Accent.Brush, VerticalAlignment = VerticalAlignment.Center });
+            wordmark.Children.Add(new TextBlock { Text = " CLIPS", FontSize = 17, FontWeight = FontWeights.Light, VerticalAlignment = VerticalAlignment.Center });
+            title.Children.Add(wordmark);
             DockPanel.SetDock(title, Dock.Left); head.Children.Add(title);
             var saveNow = new Button { Content = "Save a clip now", Style = (Style)FindResource("Accent"), ToolTip = "Same as Ctrl+Alt+S" };
             saveNow.Click += (s, e) => SaveClip(null, "app", null);
-            sessionBtn = new Button { Content = "Record session", Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0), ToolTip = "Record everything from now until you stop (Ctrl+Alt+R)" };
+            sessionBtn = new Button { Content = "Record session", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 8, 0), ToolTip = "Record everything from now until you stop (Ctrl+Alt+R)" };
             sessionBtn.Click += (s, e) => ToggleSession();
-            var hb = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            updateBtn = new Button { Content = "Update", Style = (Style)FindResource("Accent"), Margin = new Thickness(0, 0, 8, 0), Visibility = pending != null ? Visibility.Visible : Visibility.Collapsed };
+            var hb = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            updateBtn = new Button { Content = "Update", Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0), Visibility = pending != null ? Visibility.Visible : Visibility.Collapsed };
             if (pending != null) updateBtn.Content = "Update to v" + pending.Version.ToString(2);
             updateBtn.Click += (s, e) => InstallUpdate();
-            // v1.10: the settings fold away (there are many now) - the clips get the room
-            var gear = new Button { Content = "Settings", Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0), ToolTip = "Show or hide the settings" };
-            gear.Click += (s, e) => { showSettings = !showSettings; if (settingsPanel != null) settingsPanel.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed; };
-            hb.Children.Add(updateBtn); hb.Children.Add(gear); hb.Children.Add(sessionBtn); hb.Children.Add(saveNow); head.Children.Add(hb);
-            root.Children.Add(head);
-            // status card
-            var card = new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(14), Padding = new Thickness(18, 14, 18, 14), Margin = new Thickness(0, 0, 0, 14) };
+            updateBtn.IsVisibleChanged += (s, e) => FitTop(0);
+            hb.Children.Add(updateBtn); hb.Children.Add(sessionBtn); hb.Children.Add(saveNow);
+            DockPanel.SetDock(hb, Dock.Right); head.Children.Add(hb);
+            // v1.10: the settings fold away (there are many now) - v1.17: they're a tab, so the clips get the whole window
+            var tabs = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(18, 0, 0, 0) };
+            clipsTab = new ToggleButton { Content = "CLIPS", Style = (Style)FindResource("Tab"), ToolTip = "Your clips" };
+            settingsTab = new ToggleButton { Content = "SETTINGS", Style = (Style)FindResource("Tab"), ToolTip = "Recording, sound, Discord, highlights and the app" };
+            clipsTab.Click += (s, e) => ShowPage(false); settingsTab.Click += (s, e) => ShowPage(true);
+            tabs.Children.Add(clipsTab); tabs.Children.Add(settingsTab); head.Children.Add(tabs);
+            outer.Children.Add(head);
+            outer.SizeChanged += (s, e) => FitTop(e.NewSize.Width);
+            // ---- slim status bar: what's going on in the background, and the hotkey
+            var bar = new Border { Background = (Brush)FindResource("Panel"), Height = 30, Padding = new Thickness(24, 0, 24, 0) }; DockPanel.SetDock(bar, Dock.Bottom);
+            var bd = new DockPanel();
+            var keyHint = new TextBlock { Text = "Ctrl+Alt+S saves a clip", Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
+            DockPanel.SetDock(keyHint, Dock.Right); bd.Children.Add(keyHint);
+            statusText = new TextBlock { Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            bd.Children.Add(statusText); bar.Child = bd; outer.Children.Add(bar);
+            var root = new DockPanel { Margin = new Thickness(24, 4, 24, 0) };
+            outer.Children.Add(root);
+            // ---- status card
+            var card = new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(18, 14, 18, 14), Margin = new Thickness(0, 0, 0, 16) };
             DockPanel.SetDock(card, Dock.Top);
             var cs = new StackPanel();
-            var sr = new StackPanel { Orientation = Orientation.Horizontal };
-            dot = new Border { Width = 12, Height = 12, CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
-            sr.Children.Add(dot);
-            state = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 560 }; sr.Children.Add(state);
+            var sr = new DockPanel();
+            dot = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(5), Margin = new Thickness(1, 0, 11, 0), VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(dot, Dock.Left); sr.Children.Add(dot);
             // v1.11: while Discord Clips records this game
             anywayBtn = new Button { Content = "Record anyway", Style = (Style)FindResource("Btn"), Margin = new Thickness(12, 0, 0, 0), Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center, ToolTip = "Record with Hallow Clips too, next to Discord Clips, until this game closes" };
-            anywayBtn.Click += (s, e) => { if (DiscordChoice) SetRecordAnyway(!recordAnyway); }; sr.Children.Add(anywayBtn);
+            anywayBtn.Click += (s, e) => { if (DiscordChoice) SetRecordAnyway(!recordAnyway); };
+            DockPanel.SetDock(anywayBtn, Dock.Right); sr.Children.Add(anywayBtn);
+            state = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }; sr.Children.Add(state);
             cs.Children.Add(sr);
             cs.Children.Add(new TextBlock { Text = "Press Ctrl+Alt+S in any game to save the last moments. Your game sound and your mic are on separate tracks.", Foreground = (Brush)FindResource("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(22, 4, 0, 0) });
-            var fr = new DockPanel { Margin = new Thickness(22, 10, 0, 0) };
-            setupBtn = new Button { Content = "Set up FFmpeg (171 MB)", Style = (Style)FindResource("Accent"), Margin = new Thickness(0, 0, 12, 0) };
+            var fr = new DockPanel { Margin = new Thickness(22, 6, 0, 0) };
+            setupBtn = new Button { Content = "Set up FFmpeg (171 MB)", Style = (Style)FindResource("Accent"), Margin = new Thickness(0, 4, 12, 0) };
             setupBtn.Click += (s, e) => SetupFfmpeg();
             DockPanel.SetDock(setupBtn, Dock.Left); fr.Children.Add(setupBtn);
-            ffState = new TextBlock { Foreground = (Brush)FindResource("Muted"), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }; fr.Children.Add(ffState);
+            ffState = new TextBlock { Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }; fr.Children.Add(ffState);
             cs.Children.Add(fr);
             card.Child = cs; root.Children.Add(card);
-            // settings
-            var set = new StackPanel { Margin = new Thickness(0, 0, 0, 10) }; DockPanel.SetDock(set, Dock.Top);
-            settingsPanel = set; if (S.Ffmpeg == null) showSettings = true; set.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
+            // ---- settings, in groups
+            var set = new StackPanel { Margin = new Thickness(0, 0, 12, 16) };
+            if (S.Ffmpeg == null) showSettings = true;
+            Func<string, StackPanel> group = name =>
+            {
+                set.Children.Add(new TextBlock { Text = name.ToUpperInvariant(), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("Muted"), Margin = new Thickness(2, set.Children.Count == 0 ? 0 : 18, 0, 8) });
+                var inner = new StackPanel();
+                set.Children.Add(new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 10, 16, 10), Child = inner });
+                return inner;
+            };
             Func<string, IEnumerable<Tuple<string, string>>, Func<string>, Action<string>, FrameworkElement> chips = null;
             Func<string, IEnumerable<Tuple<string, string>>, Func<string>, Action<string>, bool, FrameworkElement> chipRow = (label, opts, get, setv, restart) =>
             {
-                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-                var l = new TextBlock { Text = label, Width = 120, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 8, 0) }; DockPanel.SetDock(l, Dock.Left); row.Children.Add(l);
+                var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
+                var l = new TextBlock { Text = label, Width = 150, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 10, 0) }; DockPanel.SetDock(l, Dock.Left); row.Children.Add(l);
                 var wp = new WrapPanel();
                 foreach (var o in opts)
                 {
-                    var key = o.Item1; var c = new ToggleButton { Content = o.Item2, Style = (Style)FindResource("Chip"), Margin = new Thickness(0, 0, 6, 0), IsChecked = get() == key, Padding = new Thickness(12, 5, 12, 5) };
+                    var key = o.Item1; var c = new ToggleButton { Content = o.Item2, Style = (Style)FindResource("Pill"), Margin = new Thickness(0, 2, 4, 2), IsChecked = get() == key };
                     c.Click += (s, e) => { setv(key); S.Save(); foreach (ToggleButton x in wp.Children) x.IsChecked = x == c; if (restart) Restart(); };
                     wp.Children.Add(c);
                 }
                 row.Children.Add(wp); return row;
             };
             chips = (label, opts, get, setv) => chipRow(label, opts, get, setv, true);
-            set.Children.Add(chips("Clip length", new[] { "15", "30", "60", "120" }.Select(x => Tuple.Create(x, x == "120" ? "2 min" : x + " s")), () => S.Seconds.ToString(), v => S.Seconds = int.Parse(v)));
-            set.Children.Add(chips("Quality", new[] { Tuple.Create("medium", "Smaller files"), Tuple.Create("high", "High"), Tuple.Create("max", "Best") }, () => S.Quality, v => S.Quality = v));
-            set.Children.Add(chips("Frame rate", new[] { Tuple.Create("30", "30 fps"), Tuple.Create("60", "60 fps") }, () => S.Fps.ToString(), v => S.Fps = int.Parse(v)));
+            Func<Panel, string, bool, Action<bool>, CheckBox> sw = (to, text, on, setv) =>
+            {
+                var c = new CheckBox { Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, IsChecked = on, Style = (Style)FindResource("Switch") };
+                c.Click += (s, e) => { setv(c.IsChecked == true); S.Save(); Restart(); }; to.Children.Add(c); return c;
+            };
+            // recording
+            var gRec = group("Recording");
+            replaySwitch = sw(gRec, "Instant replay on", S.On, v => S.On = v);
+            sw(gRec, "Only while a game is running (otherwise it records your desktop too)", S.OnlyInGame, v => S.OnlyInGame = v);
+            gRec.Children.Add(chips("Clip length", new[] { "15", "30", "60", "120" }.Select(x => Tuple.Create(x, x == "120" ? "2 min" : x + " s")), () => S.Seconds.ToString(), v => S.Seconds = int.Parse(v)));
+            gRec.Children.Add(chips("Quality", new[] { Tuple.Create("medium", "Smaller files"), Tuple.Create("high", "High"), Tuple.Create("max", "Best") }, () => S.Quality, v => S.Quality = v));
+            gRec.Children.Add(chips("Frame rate", new[] { Tuple.Create("30", "30 fps"), Tuple.Create("60", "60 fps") }, () => S.Fps.ToString(), v => S.Fps = int.Parse(v)));
             var screens = WF.Screen.AllScreens.Length;
-            if (screens > 1) set.Children.Add(chips("Screen", Enumerable.Range(0, screens).Select(i => Tuple.Create(i.ToString(), "Screen " + (i + 1))), () => S.Screen.ToString(), v => S.Screen = int.Parse(v)));
+            if (screens > 1) gRec.Children.Add(chips("Screen", Enumerable.Range(0, screens).Select(i => Tuple.Create(i.ToString(), "Screen " + (i + 1))), () => S.Screen.ToString(), v => S.Screen = int.Parse(v)));
             // v1.3: video format - only what this PC can record (found with a one-frame test encode, see FindCodecs)
-            codecRow = new ContentControl(); set.Children.Add(codecRow);
+            codecRow = new ContentControl(); gRec.Children.Add(codecRow);
             FillCodecRow = () =>
             {
                 var have = new List<string> { "h264" }; if (S.Codecs != null) have.AddRange(S.Codecs.Where(c => c == "hevc" || c == "av1"));
@@ -597,44 +634,8 @@ namespace HallowClips
                 codecRow.ToolTip = "HEVC and AV1 make smaller files at the same quality. Windows needs the HEVC / AV1 Video Extension to play them in its own player; Discord copies are always H.264.";
             };
             FillCodecRow();
-            // v1.3: space limit for the clips folder (off by default)
-            var limit = chipRow("Space limit", new[] { Tuple.Create("0", "Off"), Tuple.Create("10", "10 GB"), Tuple.Create("25", "25 GB"), Tuple.Create("50", "50 GB"), Tuple.Create("100", "100 GB") },
-                () => S.SpaceLimitGB.ToString(), v => { S.SpaceLimitGB = int.Parse(v); Dispatcher.BeginInvoke(new Action(EnforceLimit)); }, false);
-            ((FrameworkElement)limit).ToolTip = "When the clips folder grows past this, the oldest clips that aren't favourites go to the Recycle Bin.";
-            set.Children.Add(limit);
-            // v1.16: clean-up by age (Recycle Bin, never favourites)
-            var keepRow = chipRow("Keep clips", ClipIndex.KeepDayChoices.Select(d => Tuple.Create(d.ToString(), d == 0 ? "Forever" : d == 365 ? "1 year" : d + " days")),
-                () => (ClipIndex.KeepDayChoices.Contains(S.KeepDays) ? S.KeepDays : 0).ToString(), v => { S.KeepDays = int.Parse(v); Dispatcher.BeginInvoke(new Action(EnforceLimit)); }, false);
-            ((FrameworkElement)keepRow).ToolTip = "Clips and sessions older than this go to the Recycle Bin by themselves (checked at start, after each save and every hour). Favourites always stay.";
-            set.Children.Add(keepRow);
-            // v1.9: separate sound per app, and which tracks go into exports
-            var apps = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-            var al = new TextBlock { Text = "Own sound tracks", Width = 120, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold }; DockPanel.SetDock(al, Dock.Left); apps.Children.Add(al);
-            var awp = new WrapPanel();
-            var groups = new[] { Tuple.Create("Game", new string[0]), Tuple.Create("Discord", new[] { "Discord" }), Tuple.Create("Spotify", new[] { "Spotify" }), Tuple.Create("Browser", new[] { "chrome", "msedge", "firefox" }), Tuple.Create("TeamSpeak", new[] { "ts3client_win64", "TeamSpeak" }) };
-            bool supported = ProcessAudio.Supported;
-            foreach (var g in groups)
-            {
-                var grp = g; bool isGame = g.Item2.Length == 0;
-                var on = isGame ? S.PerAppSound && S.GameTrack : S.PerAppSound && g.Item2.Any(x => (S.AppTracks ?? new List<string>()).Contains(x, StringComparer.OrdinalIgnoreCase));
-                var c = new ToggleButton { Content = g.Item1, Style = (Style)FindResource("Chip"), Margin = new Thickness(0, 0, 6, 0), IsChecked = on && supported, Padding = new Thickness(12, 5, 12, 5), IsEnabled = supported };
-                c.Click += (s, e) =>
-                {
-                    if (S.AppTracks == null) S.AppTracks = new List<string>();
-                    if (!S.PerAppSound) { S.GameTrack = false; S.AppTracks.Clear(); }   // off before: start from nothing ticked
-                    if (isGame) S.GameTrack = c.IsChecked == true;
-                    else { S.AppTracks.RemoveAll(x => grp.Item2.Contains(x, StringComparer.OrdinalIgnoreCase)); if (c.IsChecked == true) S.AppTracks.AddRange(grp.Item2); }
-                    S.PerAppSound = S.GameTrack || S.AppTracks.Count > 0;
-                    S.Save(); foreach (ToggleButton x in awp.Children) { var nm = x.Content as string; var gg = groups.First(q => q.Item1 == nm); x.IsChecked = S.PerAppSound && (gg.Item2.Length == 0 ? S.GameTrack : gg.Item2.Any(y => S.AppTracks.Contains(y, StringComparer.OrdinalIgnoreCase))); }
-                    Restart();
-                };
-                awp.Children.Add(c);
-            }
-            apps.Children.Add(awp);
-            apps.ToolTip = supported ? "Each app you pick gets its own sound track next to everything + your mic (the game is the one that's running). An app started after recording began gets its track at the next start." : "Needs Windows 10 version 2004 or newer - your clips keep everything + mic.";
-            set.Children.Add(apps);
             // v1.10: webcam in a corner (cameras are listed in the background; listing doesn't switch one on)
-            webcamRow = new ContentControl(); set.Children.Add(webcamRow);
+            webcamRow = new ContentControl(); gRec.Children.Add(webcamRow);
             FillWebcamRow = () =>
             {
                 var cams = webcams ?? new List<string>();
@@ -651,19 +652,50 @@ namespace HallowClips
                 webcamRow.ToolTip = "Your webcam in a corner of clips and sessions. A session started while the replay uses the camera records without it (a camera can only be opened once).";
             };
             FillWebcamRow();
-            // v1.12: Copy for Discord size (10 MB = free Discord; bigger limits come with Nitro or boosted servers)
+            sw(gRec, "Keep the replay in memory instead of on disk (spares your SSD; a 2 min buffer at Best can use about 1 GB of RAM)", S.RamBuffer, v => S.RamBuffer = v);
+            // sound - v1.9: separate sound per app, and which tracks go into exports
+            var gSound = group("Sound");
+            sw(gSound, "Record my mic on its own track", S.Mic, v => S.Mic = v);
+            var apps = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
+            var al = new TextBlock { Text = "Own sound tracks", Width = 150, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }; DockPanel.SetDock(al, Dock.Left); apps.Children.Add(al);
+            var awp = new WrapPanel();
+            var groups = new[] { Tuple.Create("Game", new string[0]), Tuple.Create("Discord", new[] { "Discord" }), Tuple.Create("Spotify", new[] { "Spotify" }), Tuple.Create("Browser", new[] { "chrome", "msedge", "firefox" }), Tuple.Create("TeamSpeak", new[] { "ts3client_win64", "TeamSpeak" }) };
+            bool supported = ProcessAudio.Supported;
+            foreach (var g in groups)
+            {
+                var grp = g; bool isGame = g.Item2.Length == 0;
+                var on = isGame ? S.PerAppSound && S.GameTrack : S.PerAppSound && g.Item2.Any(x => (S.AppTracks ?? new List<string>()).Contains(x, StringComparer.OrdinalIgnoreCase));
+                var c = new ToggleButton { Content = g.Item1, Style = (Style)FindResource("Pill"), Margin = new Thickness(0, 2, 4, 2), IsChecked = on && supported, IsEnabled = supported };
+                c.Click += (s, e) =>
+                {
+                    if (S.AppTracks == null) S.AppTracks = new List<string>();
+                    if (!S.PerAppSound) { S.GameTrack = false; S.AppTracks.Clear(); }   // off before: start from nothing ticked
+                    if (isGame) S.GameTrack = c.IsChecked == true;
+                    else { S.AppTracks.RemoveAll(x => grp.Item2.Contains(x, StringComparer.OrdinalIgnoreCase)); if (c.IsChecked == true) S.AppTracks.AddRange(grp.Item2); }
+                    S.PerAppSound = S.GameTrack || S.AppTracks.Count > 0;
+                    S.Save(); foreach (ToggleButton x in awp.Children) { var nm = x.Content as string; var gg = groups.First(q => q.Item1 == nm); x.IsChecked = S.PerAppSound && (gg.Item2.Length == 0 ? S.GameTrack : gg.Item2.Any(y => S.AppTracks.Contains(y, StringComparer.OrdinalIgnoreCase))); }
+                    Restart();
+                };
+                awp.Children.Add(c);
+            }
+            apps.Children.Add(awp);
+            apps.ToolTip = supported ? "Each app you pick gets its own sound track next to everything + your mic (the game is the one that's running). An app started after recording began gets its track at the next start." : "Needs Windows 10 version 2004 or newer - your clips keep everything + mic.";
+            gSound.Children.Add(apps);
+            gSound.Children.Add(chipRow("Sound in exports", new[] { Tuple.Create("all", "Everything + mic"), Tuple.Create("nomic", "Everything, no mic"), Tuple.Create("game", "Game only"), Tuple.Create("gamemic", "Game + mic") },
+                () => S.ExportSound ?? "all", v => { S.ExportSound = v; ClipOps.ExportChoice = v; }, false));
+            // Discord - v1.12: Copy for Discord size (10 MB = free Discord; bigger limits come with Nitro or boosted servers)
+            var gDiscord = group("Discord");
             var dsz = chipRow("Copy for Discord", ClipIndex.DiscordSizes.Select(m => Tuple.Create(m.ToString(), "Under " + m + " MB")), () => ClipIndex.DiscordMB(S.DiscordMB).ToString(), v => { S.DiscordMB = int.Parse(v); FillClips(); }, false);
             ((FrameworkElement)dsz).ToolTip = "Discord lets you upload 10 MB for free; Nitro and boosted servers allow more. A bigger size gives a sharper, smoother copy. The ... menu on a clip has the other sizes too.";
-            set.Children.Add(dsz);
-            set.Children.Add(chipRow("Sound in exports", new[] { Tuple.Create("all", "Everything + mic"), Tuple.Create("nomic", "Everything, no mic"), Tuple.Create("game", "Game only"), Tuple.Create("gamemic", "Game + mic") },
-                () => S.ExportSound ?? "all", v => { S.ExportSound = v; ClipOps.ExportChoice = v; }, false));
+            gDiscord.Children.Add(dsz);
             // v1.11: Discord Clips records the same game with its own encoder - by default Clips steps aside
             var dcRow = chipRow("When Discord Clips is also recording", new[] { Tuple.Create("pause", "Let Discord record - pause Hallow Clips"), Tuple.Create("both", "Keep both recording") },
                 () => S.DiscordClips == "both" ? "both" : "pause", v => { S.DiscordClips = v; Dispatcher.BeginInvoke(new Action(() => { CheckDiscord(); Decide(); })); }, false);
             ((FrameworkElement)dcRow).ToolTip = "Discord's own Clips records the same game on the graphics card, so two recorders would double the load. Paused, Hallow Clips starts again by itself a few seconds after Discord Clips stops; Record anyway (menu or above) keeps both for this game.";
-            set.Children.Add(dcRow);
+            gDiscord.Children.Add(dcRow);
             // v1.16: auto highlights from the game's own sound (never the game itself)
-            hlRow = new ContentControl(); set.Children.Add(hlRow);
+            var gHl = group("Auto highlights");
+            hlRow = new ContentControl(); gHl.Children.Add(hlRow);
             FillHlRow = () =>
             {
                 var hs = new StackPanel(); var mode = HlMode;
@@ -679,11 +711,11 @@ namespace HallowClips
                     hs.Children.Add(chipRow("Sensitivity", new[] { Tuple.Create("fewer", "Fewer hits"), Tuple.Create("normal", "Normal"), Tuple.Create("more", "More hits") }, () => S.HighlightSens ?? "normal", v => { S.HighlightSens = v; Dispatcher.BeginInvoke(new Action(SyncHighlights)); }, false));
                     if (Highlights.Kill(mode))
                     {
-                        var ks = TaughtSound(); var kr = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-                        var kl = new TextBlock { Text = "Kill sound", Width = 120, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) }; DockPanel.SetDock(kl, Dock.Left); kr.Children.Add(kl);
+                        var ks = TaughtSound(); var kr = new DockPanel { Margin = new Thickness(0, 6, 0, 6) };
+                        var kl = new TextBlock { Text = "Kill sound", Width = 150, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }; DockPanel.SetDock(kl, Dock.Left); kr.Children.Add(kl);
                         if (ks != null)
                         {
-                            var forget = new Button { Content = "Forget", Style = (Style)FindResource("Btn"), Padding = new Thickness(10, 3, 10, 3), ToolTip = "Forget the kill sound (teach a new one from any clip)" };
+                            var forget = new Button { Content = "Forget", Style = (Style)FindResource("Ghost"), Padding = new Thickness(10, 4, 10, 4), ToolTip = "Forget the kill sound (teach a new one from any clip)" };
                             forget.Click += (s, e) => { KillSound.Forget(); ksStamp = DateTime.MinValue.AddTicks(1); SetHighlights(HlMode == "both" ? "loud" : "off"); Status("Kill sound forgotten."); };
                             DockPanel.SetDock(forget, Dock.Right); kr.Children.Add(forget);
                         }
@@ -695,66 +727,88 @@ namespace HallowClips
                 hlRow.Content = hs;
             };
             FillHlRow();
-            Func<string, bool, Action<bool>, CheckBox> sw = (text, on, setv) =>
-            {
-                var c = new CheckBox { Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, IsChecked = on, Style = (Style)FindResource("Switch") };
-                c.Click += (s, e) => { setv(c.IsChecked == true); S.Save(); Restart(); }; set.Children.Add(c); return c;
-            };
-            replaySwitch = sw("Instant replay on", S.On, v => S.On = v);
-            sw("Only while a game is running (otherwise it records your desktop too)", S.OnlyInGame, v => S.OnlyInGame = v);
-            sw("Record my mic on its own track", S.Mic, v => S.Mic = v);
-            sw("Keep the replay in memory instead of on disk (spares your SSD; a 2 min buffer at Best can use about 1 GB of RAM)", S.RamBuffer, v => S.RamBuffer = v);
-            sw("Keep running in the tray when I close this window", S.TrayOnClose, v => S.TrayOnClose = v);
-            sw("Start with Windows (in the tray)", StartsWithWindows(), v => SetStartWithWindows(v));
+            // storage - v1.3: space limit for the clips folder (off by default), v1.16: clean-up by age (Recycle Bin, never favourites)
+            var gStore = group("Storage");
+            var limit = chipRow("Space limit", new[] { Tuple.Create("0", "Off"), Tuple.Create("10", "10 GB"), Tuple.Create("25", "25 GB"), Tuple.Create("50", "50 GB"), Tuple.Create("100", "100 GB") },
+                () => S.SpaceLimitGB.ToString(), v => { S.SpaceLimitGB = int.Parse(v); Dispatcher.BeginInvoke(new Action(EnforceLimit)); }, false);
+            ((FrameworkElement)limit).ToolTip = "When the clips folder grows past this, the oldest clips that aren't favourites go to the Recycle Bin.";
+            gStore.Children.Add(limit);
+            var keepRow = chipRow("Keep clips", ClipIndex.KeepDayChoices.Select(d => Tuple.Create(d.ToString(), d == 0 ? "Forever" : d == 365 ? "1 year" : d + " days")),
+                () => (ClipIndex.KeepDayChoices.Contains(S.KeepDays) ? S.KeepDays : 0).ToString(), v => { S.KeepDays = int.Parse(v); Dispatcher.BeginInvoke(new Action(EnforceLimit)); }, false);
+            ((FrameworkElement)keepRow).ToolTip = "Clips and sessions older than this go to the Recycle Bin by themselves (checked at start, after each save and every hour). Favourites always stay.";
+            gStore.Children.Add(keepRow);
+            // the app
+            var gApp = group("App");
+            sw(gApp, "Keep running in the tray when I close this window", S.TrayOnClose, v => S.TrayOnClose = v);
+            sw(gApp, "Start with Windows (in the tray)", StartsWithWindows(), v => SetStartWithWindows(v));
             // v1.5: one tray icon for the whole Hallow family - Hallow Hub hosts it when it runs
             var hi = new CheckBox { Content = new TextBlock { Text = "Use the Hallow icon (when Hallow Hub runs, Clips is in its tray menu instead of having its own icon)", TextWrapping = TextWrapping.Wrap }, IsChecked = S.UseHallowIcon, Style = (Style)FindResource("Switch") };
-            hi.Click += (s, e) => { S.UseHallowIcon = hi.IsChecked == true; S.Save(); CheckTrayHost(); }; set.Children.Add(hi);
+            hi.Click += (s, e) => { S.UseHallowIcon = hi.IsChecked == true; S.Save(); CheckTrayHost(); }; gApp.Children.Add(hi);
             var ha = new CheckBox { Content = new TextBlock { Text = "Use the Hallow accent (the colour you pick in Hallow Toolkit)", TextWrapping = TextWrapping.Wrap }, IsChecked = S.UseHallowAccent, Style = (Style)FindResource("Switch") };
-            ha.Click += (s, e) => { S.UseHallowAccent = ha.IsChecked == true; S.Save(); Dispatcher.BeginInvoke(new Action(ApplyAccent)); }; set.Children.Add(ha);
+            ha.Click += (s, e) => { S.UseHallowAccent = ha.IsChecked == true; S.Save(); Dispatcher.BeginInvoke(new Action(ApplyAccent)); }; gApp.Children.Add(ha);
             // v1.14: light / dark - Follow Hallow uses the choice in Hallow Toolkit (Light, Dark or Same as Windows)
             var lookRow = chipRow("Look", new[] { Tuple.Create("follow", "Follow Hallow"), Tuple.Create("light", "Light"), Tuple.Create("dark", "Dark") },
                 () => HallowClips.Look.Normalize(S.Look), v => { S.Look = v; Dispatcher.BeginInvoke(new Action(ApplyAccent)); }, false);
             ((FrameworkElement)lookRow).ToolTip = "Follow Hallow uses the look picked in Hallow Toolkit (Light, Dark or Same as Windows). Light or Dark here is just for Hallow Clips.";
-            set.Children.Add(lookRow);
+            gApp.Children.Add(lookRow);
             // v1.8: hotkeys and updates
-            var keys = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
-            var upd = new Button { Content = "Check for updates", Style = (Style)FindResource("Btn") }; upd.Click += (s, e) => CheckForUpdate(true);
+            var keys = new DockPanel { Margin = new Thickness(0, 8, 0, 2) };
+            var upd = new Button { Content = "Check for updates", Style = (Style)FindResource("Ghost") }; upd.Click += (s, e) => CheckForUpdate(true);
             DockPanel.SetDock(upd, Dock.Right); keys.Children.Add(upd);
-            keys.Children.Add(new TextBlock { Text = "Hallow Clips " + Program.Version + "   \u00B7   Ctrl+Alt+S clip   \u00B7   Ctrl+Alt+R session   \u00B7   Ctrl+Alt+P screenshot   \u00B7   Ctrl+Alt+B marker", Foreground = (Brush)FindResource("Muted"), VerticalAlignment = VerticalAlignment.Center });
-            set.Children.Add(keys);
-            root.Children.Add(set);
-            // clips
-            var ch = new DockPanel { Margin = new Thickness(0, 6, 0, 8) }; DockPanel.SetDock(ch, Dock.Top);
-            var openF = new Button { Content = "Open clips folder", Style = (Style)FindResource("Btn") };
-            openF.Click += (s, e) => { Directory.CreateDirectory(S.ClipsFolder); Process.Start("explorer.exe", "\"" + S.ClipsFolder + "\""); };
-            DockPanel.SetDock(openF, Dock.Right); ch.Children.Add(openF);
-            var reel = new Button { Content = "Highlight reel", Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0), ToolTip = "Join several clips into one video" };
-            reel.Click += (s, e) => MakeReel(); DockPanel.SetDock(reel, Dock.Right); ch.Children.Add(reel);
-            // v1.12: storage per game, and picking several clips (to move them to the Recycle Bin together)
-            var storeBtn = new ToggleButton { Content = "Storage", Style = (Style)FindResource("Chip"), Margin = new Thickness(0, 0, 8, 0), IsChecked = showStorage, ToolTip = "How much space each game's clips use" };
-            storeBtn.Click += (s, e) => { showStorage = storeBtn.IsChecked == true; storagePanel.Visibility = showStorage ? Visibility.Visible : Visibility.Collapsed; if (showStorage) FillStorage(); };
-            DockPanel.SetDock(storeBtn, Dock.Right); ch.Children.Add(storeBtn);
-            selectBtn = new ToggleButton { Content = "Select", Style = (Style)FindResource("Chip"), Margin = new Thickness(0, 0, 8, 0), IsChecked = selecting, ToolTip = "Tick several clips to move them to the Recycle Bin together" };
+            keys.Children.Add(new TextBlock { Text = "Hallow Clips " + Program.Version + "   ·   Ctrl+Alt+S clip   ·   Ctrl+Alt+R session   ·   Ctrl+Alt+P screenshot   ·   Ctrl+Alt+B marker", Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+            gApp.Children.Add(keys);
+            settingsPanel = new ScrollViewer { Content = set, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 0, -12, 0) };
+            // ---- clips
+            var page = new DockPanel();
+            var ch = new DockPanel { Margin = new Thickness(0, 0, 0, 10) }; DockPanel.SetDock(ch, Dock.Top);
+            var hb2 = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            // v1.12: picking several clips (to move them to the Recycle Bin together), and storage per game
+            selectBtn = new ToggleButton { Content = "Select", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 4, 0), IsChecked = selecting, ToolTip = "Tick several clips to move them to the Recycle Bin together" };
             selectBtn.Click += (s, e) => { selecting = selectBtn.IsChecked == true; if (!selecting) selected.Clear(); FillClips(); };
-            DockPanel.SetDock(selectBtn, Dock.Right); ch.Children.Add(selectBtn);
+            var storeBtn = new ToggleButton { Content = "Storage", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 4, 0), IsChecked = showStorage, ToolTip = "How much space each game's clips use" };
+            storeBtn.Click += (s, e) => { showStorage = storeBtn.IsChecked == true; storagePanel.Visibility = showStorage ? Visibility.Visible : Visibility.Collapsed; if (showStorage) FillStorage(); };
+            var reel = new Button { Content = "Highlight reel", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 4, 0), ToolTip = "Join several clips into one video" };
+            reel.Click += (s, e) => MakeReel();
+            var openF = new Button { Content = "Open clips folder", Style = (Style)FindResource("Ghost") };
+            openF.Click += (s, e) => { Directory.CreateDirectory(S.ClipsFolder); Process.Start("explorer.exe", "\"" + S.ClipsFolder + "\""); };
+            foreach (var x in new ButtonBase[] { selectBtn, storeBtn, reel, openF }) hb2.Children.Add(x);
+            DockPanel.SetDock(hb2, Dock.Right); ch.Children.Add(hb2);
             var hdr = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            hdr.Children.Add(new TextBlock { Text = "YOUR CLIPS", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = B("#A98BE0"), VerticalAlignment = VerticalAlignment.Center });
+            hdr.Children.Add(new TextBlock { Text = "YOUR CLIPS", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0) });
             countText = new TextBlock { FontSize = 11, Foreground = (Brush)FindResource("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) }; hdr.Children.Add(countText);
             ch.Children.Add(hdr);
-            root.Children.Add(ch);
-            root.Children.Add(BuildFilters());
-            storagePanel = new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 10), Visibility = showStorage ? Visibility.Visible : Visibility.Collapsed };
-            DockPanel.SetDock(storagePanel, Dock.Top); root.Children.Add(storagePanel);
+            page.Children.Add(ch);
+            page.Children.Add(BuildFilters());
+            storagePanel = new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 12), Visibility = showStorage ? Visibility.Visible : Visibility.Collapsed };
+            DockPanel.SetDock(storagePanel, Dock.Top); page.Children.Add(storagePanel);
             if (showStorage) FillStorage();
-            selectBar = BuildSelectBar(); DockPanel.SetDock(selectBar, Dock.Top); root.Children.Add(selectBar);
-            statusText = new TextBlock { Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, Margin = new Thickness(2, 8, 2, 0), TextTrimming = TextTrimming.CharacterEllipsis };
-            DockPanel.SetDock(statusText, Dock.Bottom); root.Children.Add(statusText);
-            clipsList = new StackPanel();
-            root.Children.Add(new ScrollViewer { Content = clipsList, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-            return root;
+            selectBar = BuildSelectBar(); DockPanel.SetDock(selectBar, Dock.Top); page.Children.Add(selectBar);
+            clipsList = new StackPanel { Margin = new Thickness(0, 0, 12, 12) };
+            page.Children.Add(new ScrollViewer { Content = clipsList, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 0, -12, 0) });
+            clipsPage = page;
+            var pages = new Grid(); pages.Children.Add(clipsPage); pages.Children.Add(settingsPanel);
+            root.Children.Add(pages);
+            ShowPage(showSettings); FitTop(Width);
+            return outer;
         }
 
-        StackPanel settingsPanel; bool showSettings; Button anywayBtn;
+        FrameworkElement settingsPanel, clipsPage; StackPanel wordmark; ToggleButton clipsTab, settingsTab; bool showSettings; Button anywayBtn;
+        // v1.17: Clips or Settings
+        void ShowPage(bool settings)
+        {
+            showSettings = settings;
+            if (settingsPanel != null) settingsPanel.Visibility = settings ? Visibility.Visible : Visibility.Collapsed;
+            if (clipsPage != null) clipsPage.Visibility = settings ? Visibility.Collapsed : Visibility.Visible;
+            if (clipsTab != null) clipsTab.IsChecked = !settings;
+            if (settingsTab != null) settingsTab.IsChecked = settings;
+        }
+        // v1.17: narrow window with an update waiting - the logo keeps just its icon, so the buttons never overlap the tabs
+        void FitTop(double w)
+        {
+            if (wordmark == null || updateBtn == null) return;
+            if (w <= 0) w = ActualWidth > 0 ? ActualWidth : Width;
+            wordmark.Visibility = updateBtn.Visibility == Visibility.Visible && w < 860 ? Visibility.Collapsed : Visibility.Visible;
+        }
         void Restart() { if (rec.Running) rec.Stop(); rec.NoWebcam = false; rec.NoRam = false; Decide(); }
 
         void UpdateState()
@@ -837,28 +891,39 @@ namespace HallowClips
             {
                 var none = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 6, 0, 0) };
                 none.Children.Add(new TextBlock { Text = "No clips match - ", Foreground = (Brush)FindResource("Muted"), VerticalAlignment = VerticalAlignment.Center });
-                var clr = new Button { Content = "Clear filters", Style = (Style)FindResource("Btn"), Padding = new Thickness(10, 3, 10, 3) }; clr.Click += (s, e) => ClearFilters(); none.Children.Add(clr);
+                var clr = new Button { Content = "Clear filters", Style = (Style)FindResource("Ghost"), Padding = new Thickness(10, 4, 10, 4) }; clr.Click += (s, e) => ClearFilters(); none.Children.Add(clr);
                 clipsList.Children.Add(none); return;
             }
             var discordTip = "Copy for Discord - a smaller copy under " + ClipIndex.DiscordMB(S.DiscordMB) + " MB, ready to paste (other sizes in the ... menu)";
+            int idx = -1;
             foreach (var f in shown)
             {
-                var fi = f; var row = new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(12), Padding = new Thickness(8, 8, 12, 8), Margin = new Thickness(0, 0, 0, 8) };
+                // v1.17: a quiet row - no card or line; under the mouse (or keyboard) it gets a soft background and shows its buttons
+                var fi = f; idx++; var row = new Border { Background = Brushes.Transparent, CornerRadius = new CornerRadius(10), Padding = new Thickness(8, 8, 10, 8), Margin = new Thickness(0, 0, 0, 4) };
                 var dp = new DockPanel();
+                var btns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                CheckBox cb = null; ContextMenu cm = null; bool hotForSnap = Snap.On && idx == snapHot;
+                Action look = () =>
+                {
+                    bool hot = hotForSnap || row.IsMouseOver || row.IsKeyboardFocusWithin || (cm != null && cm.IsOpen);
+                    bool picked = cb != null && cb.IsChecked == true;
+                    row.Background = picked ? (Brush)FindResource("PanelHi") : hot ? (Brush)FindResource("Panel") : Brushes.Transparent;
+                    btns.Opacity = hot ? 1 : 0;   // still there for the keyboard (Tab) and screen readers
+                };
+                row.MouseEnter += (s, e) => look(); row.MouseLeave += (s, e) => look(); row.IsKeyboardFocusWithinChanged += (s, e) => look();
                 if (selecting)
                 {
-                    var cb = new CheckBox { IsChecked = selected.Contains(fi.FullName), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 10, 0), ToolTip = "Pick this clip" };
-                    Action mark = () => { if (cb.IsChecked == true) selected.Add(fi.FullName); else selected.Remove(fi.FullName); UpdateSelectBar(); row.BorderBrush = cb.IsChecked == true ? Accent.Brush : Brushes.Transparent; };
+                    cb = new CheckBox { IsChecked = selected.Contains(fi.FullName), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 12, 0), ToolTip = "Pick this clip" };
+                    Action mark = () => { if (cb.IsChecked == true) selected.Add(fi.FullName); else selected.Remove(fi.FullName); UpdateSelectBar(); look(); };
                     cb.Click += (s, e) => mark();
                     DockPanel.SetDock(cb, Dock.Left); dp.Children.Add(cb);
-                    row.BorderThickness = new Thickness(1); row.BorderBrush = cb.IsChecked == true ? Accent.Brush : Brushes.Transparent;
+                    row.Cursor = Cursors.Hand;
                     row.MouseLeftButtonUp += (s, e) => { var src = e.OriginalSource as DependencyObject; if (src != null && FindParent<ButtonBase>(src) == null) { cb.IsChecked = cb.IsChecked != true; mark(); } };   // a click on the row (not a button) ticks it
                 }
                 var thumb = new Border { Width = 128, Height = 72, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 14, 0), Background = B("#2E2639") };
                 DockPanel.SetDock(thumb, Dock.Left); dp.Children.Add(thumb); Thumb(fi.FullName, thumb);
-                var btns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                Func<string, string, Button> ib = (label, tip) => new Button { Content = label, Tag = "icon", Width = 32, Height = 30, Padding = new Thickness(0), Style = (Style)FindResource("Btn"), Margin = new Thickness(6, 0, 0, 0), ToolTip = tip };
-                var play = new Button { Content = "Play", Style = (Style)FindResource("Btn"), Margin = new Thickness(6, 0, 0, 0) };
+                Func<string, string, Button> ib = (label, tip) => new Button { Content = label, Tag = "icon", Width = 32, Height = 30, Padding = new Thickness(0), Style = (Style)FindResource("Ghost"), Margin = new Thickness(2, 0, 0, 0), ToolTip = tip };
+                var play = new Button { Content = "Play", Style = (Style)FindResource("Ghost"), Margin = new Thickness(4, 0, 0, 0) };
                 play.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(fi.FullName) { UseShellExecute = true }); } catch { } };
                 bool fav = S.IsFavorite(fi.FullName);
                 var star = ib("Favourite", fav ? "Favourite - click to unmark" : "Mark as a favourite (never removed by the space limit)");
@@ -875,7 +940,7 @@ namespace HallowClips
                 };
                 // v1.7: title, thumbnail, GIF and phone exports
                 var more = ib("More", "Title, thumbnail, GIF, phone version, other Discord sizes, show in folder");
-                var cm = new ContextMenu();
+                cm = new ContextMenu(); cm.Closed += (s, e) => look();
                 Action<string, Action> mi = (label, act) => { var m = new MenuItem { Header = label }; m.Click += (s, e) => act(); cm.Items.Add(m); };
                 mi("Set title...", () => TitleClip(fi.FullName)); mi("Pick thumbnail...", () => PickThumb(fi.FullName));
                 mi("Export GIF...", () => GifClip(fi.FullName)); mi("Phone version (9:16)...", () => PhoneClip(fi.FullName));
@@ -885,20 +950,23 @@ namespace HallowClips
                 more.ContextMenu = cm; more.Click += (s, e) => { cm.PlacementTarget = more; cm.Placement = PlacementMode.Bottom; cm.IsOpen = true; };
                 foreach (var b in new[] { play, star, trim, discord, ren, more, del }) btns.Children.Add(b);
                 if (busy.Contains(fi.FullName)) foreach (var b in new[] { trim, discord, ren, more, del }) b.IsEnabled = false;
-                DockPanel.SetDock(btns, Dock.Right); dp.Children.Add(btns);
+                DockPanel.SetDock(btns, Dock.Right); dp.Children.Add(btns); look();
                 var t = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                 var name = Path.GetFileNameWithoutExtension(fi.Name); var game = fi.Directory.Name;
                 bool own = !System.Text.RegularExpressions.Regex.IsMatch(name, @"^" + System.Text.RegularExpressions.Regex.Escape(game) + @" \d{4}-\d\d-\d\d \d\d-\d\d-\d\d$");   // renamed by you
                 var title = TitleOf(fi);   // v1.7: your title (stored in the MP4) comes first
-                t.Children.Add(new TextBlock { Text = title ?? (own ? name : game), FontSize = 14, FontWeight = FontWeights.SemiBold, ToolTip = fi.Name, TextTrimming = TextTrimming.CharacterEllipsis });
+                var nameRow = new DockPanel();
+                if (fav) { var fs = Icons.Make("star", 11, Accent.Brush); fs.Margin = new Thickness(0, 0, 6, 0); fs.VerticalAlignment = VerticalAlignment.Center; fs.ToolTip = "Favourite"; DockPanel.SetDock(fs, Dock.Left); nameRow.Children.Add(fs); }   // v1.17: shows while the buttons are hidden
+                nameRow.Children.Add(new TextBlock { Text = title ?? (own ? name : game), FontSize = 14, FontWeight = FontWeights.SemiBold, ToolTip = fi.Name, TextTrimming = TextTrimming.CharacterEllipsis });
+                t.Children.Add(nameRow);
                 if (title != null) own = true;
                 var len = DurationOf(fi);
-                t.Children.Add(new TextBlock { Text = (own ? game + "   \u00B7   " : "") + fi.LastWriteTime.ToString("ddd d MMM, HH:mm") + "   \u00B7   " + (len > 0 ? TrimWindow.Clock(len).Split('.')[0] + "   \u00B7   " : "") + (fi.Length / 1048576.0).ToString("0.0") + " MB", Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis });
+                t.Children.Add(new TextBlock { Text = (own ? game + "   \u00B7   " : "") + fi.LastWriteTime.ToString("ddd d MMM, HH:mm") + "   \u00B7   " + (len > 0 ? TrimWindow.Clock(len).Split('.')[0] + "   \u00B7   " : "") + (fi.Length / 1048576.0).ToString("0.0") + " MB", Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 3, 0, 0) });
                 dp.Children.Add(t); row.Child = dp; clipsList.Children.Add(row);
             }
             if (hits.Count > shown.Count)
             {
-                var moreBtn = new Button { Content = "Show more (" + (hits.Count - shown.Count) + " more)", Style = (Style)FindResource("Btn"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 8) };
+                var moreBtn = new Button { Content = "Show more (" + (hits.Count - shown.Count) + " more)", Style = (Style)FindResource("Ghost"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 8) };
                 moreBtn.Click += (s, e) => { showCount += PageSize * 2; FillClips(); }; clipsList.Children.Add(moreBtn);
             }
         }
@@ -915,7 +983,7 @@ namespace HallowClips
         // the filter bar: search, game, date, favourites
         FrameworkElement BuildFilters()
         {
-            var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 10) }; DockPanel.SetDock(bar, Dock.Top);
+            var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 12) }; DockPanel.SetDock(bar, Dock.Top);
             var sg = new Grid { Width = 210, Margin = new Thickness(0, 0, 8, 0) };
             searchBox = new TextBox { Style = (Style)FindResource("Search"), Text = filter.Query, ToolTip = "Search by title, name or game (Esc clears)" };
             var mag = Icons.Make("magnifying-glass", 13, (Brush)FindResource("Muted")); mag.HorizontalAlignment = HorizontalAlignment.Left; mag.Margin = new Thickness(12, 0, 0, 0); mag.IsHitTestVisible = false;
@@ -936,11 +1004,11 @@ namespace HallowClips
             var names = new Dictionary<string, string> { { "all", "Any time" }, { "today", "Today" }, { "week", "7 days" }, { "month", "30 days" } };
             foreach (var r in ClipIndex.Ranges)
             {
-                var key = r; var c = new ToggleButton { Content = names[r], Style = (Style)FindResource("Chip"), Margin = new Thickness(0, 0, 6, 0), IsChecked = (filter.Range ?? "all") == r, Padding = new Thickness(10, 5, 10, 5) };
+                var key = r; var c = new ToggleButton { Content = names[r], Style = (Style)FindResource("Pill"), Margin = new Thickness(0, 2, 2, 2), IsChecked = (filter.Range ?? "all") == r };
                 c.Click += (s, e) => { filter.Range = key; foreach (var x in wp.Children.OfType<ToggleButton>()) if (x.Tag as string != "fav") x.IsChecked = x == c; showCount = PageSize; FillClips(); };
                 wp.Children.Add(c);
             }
-            var favChip = new ToggleButton { Content = "Favourites", Tag = "fav", Style = (Style)FindResource("Chip"), IsChecked = filter.FavoritesOnly, Padding = new Thickness(10, 5, 10, 5), ToolTip = "Only your favourites" };
+            var favChip = new ToggleButton { Content = "Favourites", Tag = "fav", Style = (Style)FindResource("Pill"), Margin = new Thickness(6, 2, 0, 2), IsChecked = filter.FavoritesOnly, ToolTip = "Only your favourites" };
             favChip.Click += (s, e) => { filter.FavoritesOnly = favChip.IsChecked == true; showCount = PageSize; FillClips(); };
             wp.Children.Add(favChip);
             bar.Children.Add(wp);
@@ -964,12 +1032,12 @@ namespace HallowClips
         // ---- v1.12: Select - pick several clips, then move them to the Recycle Bin together (asks first)
         FrameworkElement BuildSelectBar()
         {
-            var b = new Border { Background = (Brush)FindResource("PanelHi"), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 6, 8, 6), Margin = new Thickness(0, 0, 0, 10), Visibility = selecting ? Visibility.Visible : Visibility.Collapsed };
+            var b = new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 6, 8, 6), Margin = new Thickness(0, 0, 0, 10), Visibility = selecting ? Visibility.Visible : Visibility.Collapsed };
             var d = new DockPanel();
-            delSel = new Button { Content = "Move to Recycle Bin", Style = (Style)FindResource("Btn"), Margin = new Thickness(8, 0, 0, 0), Foreground = B("#FF8A90"), ToolTip = "Asks first; you can restore them from the Recycle Bin" };
+            delSel = new Button { Content = "Move to Recycle Bin", Style = (Style)FindResource("Ghost"), Margin = new Thickness(4, 0, 0, 0), Foreground = B("#FF8A90"), ToolTip = "Asks first; you can restore them from the Recycle Bin" };
             delSel.Click += (s, e) => DeleteSelected();
-            var none = new Button { Content = "Clear", Style = (Style)FindResource("Btn"), Margin = new Thickness(8, 0, 0, 0), ToolTip = "Untick everything" }; none.Click += (s, e) => { selected.Clear(); FillClips(); };
-            var allShown = new Button { Content = "Select all shown", Style = (Style)FindResource("Btn"), Margin = new Thickness(8, 0, 0, 0), ToolTip = "Every clip that matches the search and filters" };
+            var none = new Button { Content = "Clear", Style = (Style)FindResource("Ghost"), Margin = new Thickness(4, 0, 0, 0), ToolTip = "Untick everything" }; none.Click += (s, e) => { selected.Clear(); FillClips(); };
+            var allShown = new Button { Content = "Select all shown", Style = (Style)FindResource("Ghost"), Margin = new Thickness(4, 0, 0, 0), ToolTip = "Every clip that matches the search and filters" };
             allShown.Click += (s, e) => { foreach (var f in ClipIndex.Apply(ClipIndex.All(S.ClipsFolder), S.ClipsFolder, filter, TitleOf, S.IsFavorite, DateTime.Now)) selected.Add(f.FullName); FillClips(); };
             foreach (var x in new[] { delSel, none, allShown }) { DockPanel.SetDock(x, Dock.Right); d.Children.Add(x); }
             selText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold };
@@ -1040,7 +1108,7 @@ namespace HallowClips
                 row.ColumnDefinitions.Add(new ColumnDefinition());
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
                 bool on = string.Equals(filter.Game, g.Game, StringComparison.OrdinalIgnoreCase);
-                var n = new TextBlock { Text = g.Game, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0), FontWeight = on ? FontWeights.Bold : FontWeights.Normal, Foreground = on ? Accent.Brush : (Brush)FindResource("Text") };
+                var n = new TextBlock { Text = g.Game, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0), FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal, Foreground = (Brush)FindResource("Text") };
                 var track = new Border { Height = 10, CornerRadius = new CornerRadius(5), Background = (Brush)FindResource("PanelHi"), VerticalAlignment = VerticalAlignment.Center };
                 var fill = new Border { Height = 10, CornerRadius = new CornerRadius(5), Background = real ? Accent.FillBrush : (Brush)FindResource("Muted"), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
                 var bg = new Grid(); bg.Children.Add(track); bg.Children.Add(fill);
@@ -1078,7 +1146,7 @@ namespace HallowClips
             var len = session == null ? "" : TimeSpan.FromSeconds((int)(DateTime.Now - session.Started).TotalSeconds).ToString(@"h\:mm\:ss");
             sessionBtn.Content = finishing ? "Finishing..." : session != null ? "Stop recording " + len : "Record session";
             sessionBtn.IsEnabled = !finishing;
-            sessionBtn.Foreground = session != null ? B("#FF6B73") : (Brush)FindResource("Text");
+            if (session != null) sessionBtn.Foreground = B("#FF6B73"); else sessionBtn.ClearValue(Control.ForegroundProperty);   // v1.17: the ghost's own colour when idle
             if (traySession != null) traySession.Text = session != null ? "Stop recording (" + len + ")   (Ctrl+Alt+R)" : "Record session   (Ctrl+Alt+R)";
         }
         void StopSession()
@@ -1547,12 +1615,16 @@ namespace HallowClips
             Application.Current.Shutdown();
         }
 
+        int snapHot = -1;   // v1.17: snaps show this row as if the mouse were on it
         public void SnapAll(string dir)
         {
-            showSettings = true; settingsPanel.Visibility = Visibility.Visible;
-            Snap.Save(this, System.IO.Path.Combine(dir, "main.png"), 820, 1080);
-            showSettings = false; settingsPanel.Visibility = Visibility.Collapsed;
+            // v1.17: Settings (the whole page), Clips with the first row under the mouse, and both at the narrowest width
+            ShowPage(true);
+            Snap.Save(this, System.IO.Path.Combine(dir, "main.png"), 820, 1500);
+            Snap.Save(this, System.IO.Path.Combine(dir, "settings-narrow.png"), MinWidth, 900);
+            ShowPage(false); snapHot = 0; FillClips();
             Snap.Save(this, System.IO.Path.Combine(dir, "main-folded.png"), 820, 900);
+            Snap.Save(this, System.IO.Path.Combine(dir, "main-narrow.png"), MinWidth, MinHeight);
             Snap.Save(new WhatsNewWindow(WhatsNew.Notes.ToList()), System.IO.Path.Combine(dir, "whatsnew.png"), 560, 0);
             Snap.Save(new CrashNotice(System.IO.Path.Combine(Crash.Dir, "2026-11-19 20-00-00.txt")), System.IO.Path.Combine(dir, "crash.png"), 520, 0);
             var clip = RecentClips(1).FirstOrDefault();

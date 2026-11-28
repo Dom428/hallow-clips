@@ -121,10 +121,10 @@ namespace HallowClips
         {
             var d = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
             var l = new TextBlock { Text = label, Width = 54, Foreground = (Brush)FindResource("Muted"), VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(l, Dock.Left); d.Children.Add(l);
-            t.Foreground = Accent.Brush; t.FontWeight = FontWeights.SemiBold; t.Width = 58; t.TextAlignment = TextAlignment.Right; t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 0, 8, 0);
+            t.FontWeight = FontWeights.SemiBold; t.Width = 58; t.TextAlignment = TextAlignment.Right; t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 0, 8, 0);
             Func<string, int, Button> step = (txt, dir) =>
             {
-                var b = new Button { Content = txt, Style = (Style)FindResource("Btn"), Width = 30, Height = 26, Padding = new Thickness(0), Margin = new Thickness(4, 0, 0, 0), ToolTip = dir < 0 ? "One frame back (a keyframe back in Fast)" : "One frame on (the next keyframe in Fast)" };
+                var b = new Button { Content = txt, Style = (Style)FindResource("Ghost"), Width = 30, Height = 26, Padding = new Thickness(0), Margin = new Thickness(4, 0, 0, 0), ToolTip = dir < 0 ? "One frame back (a keyframe back in Fast)" : "One frame on (the next keyframe in Fast)" };
                 b.Click += (o, e) => Step(s, which, dir); return b;
             };
             var r = step("\u25B6", 1); var lft = step("\u25C0", -1);

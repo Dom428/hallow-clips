@@ -26,13 +26,14 @@ namespace HallowClips
         protected StackPanel Foot(string okText, Action ok)
         {
             var foot = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
-            var cancel = new Button { Content = "Cancel", Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0), IsCancel = true };
+            var cancel = new Button { Content = "Cancel", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 8, 0), IsCancel = true };
             cancel.Click += (s, e) => Close();
             var b = new Button { Content = okText, Style = (Style)FindResource("Accent"), MinWidth = 110, IsDefault = true };
             b.Click += (s, e) => ok();
             foot.Children.Add(cancel); foot.Children.Add(b); return foot;
         }
-        protected TextBlock Heading(string text) { return new TextBlock { Text = text, FontSize = 20, FontWeight = FontWeights.Bold, Foreground = Accent.Brush, Margin = new Thickness(0, 0, 0, 6) }; }
+        // v1.17: calm titles - semibold in the text colour (the accent stays for the main button)
+        protected TextBlock Heading(string text) { return new TextBlock { Text = text, FontSize = 18, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) }; }
     }
 
     // ---- Trim: pick where the clip starts (snaps to a keyframe, so nothing is re-encoded) and where it ends
@@ -58,7 +59,7 @@ namespace HallowClips
             {
                 var c = new StackPanel();
                 var h = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
-                h.Children.Add(new TextBlock { Text = label, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 8, 0) }); t.Foreground = Accent.Brush; t.FontWeight = FontWeights.SemiBold; h.Children.Add(t);
+                h.Children.Add(new TextBlock { Text = label, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 8, 0) }); t.Foreground = (Brush)FindResource("Muted"); t.FontWeight = FontWeights.SemiBold; h.Children.Add(t);
                 c.Children.Add(h); c.Children.Add(pic); return c;
             };
             var c0 = col("Starts at", startPic, startText); var c1 = col("Ends at", endPic, endText); c1.HorizontalAlignment = HorizontalAlignment.Right;

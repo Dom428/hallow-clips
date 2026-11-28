@@ -13,6 +13,7 @@ namespace HallowClips
     {
         // Newest first. One or two short lines per version.
         public static readonly Tuple<string, string[]>[] Notes = {
+            Tuple.Create("1.17", new[] { "A cleaner, calmer look matching Hallow Hub: Clips and Settings tabs, quiet buttons, settings in groups, clip rows that show their buttons when you point at them, and slim scroll bars - in light and dark" }),
             Tuple.Create("1.16", new[] { "Auto highlights (Settings, off unless you pick it): teach Clips your game's kill sound from one of your clips (... > Teach the kill sound), and it listens for it in the game's sound while you play - a marker, or a clip saved by itself. Loud moments is there too. It never looks inside the game", "Keep clips: clips older than 30 days, 90 days or a year go to the Recycle Bin by themselves (favourites stay). Other Hallow apps see the last saved clip (status.json lastSave) and can add a marker" }),
             Tuple.Create("1.15", new[] { "Light mode readability fixes: slider knobs are white with an accent ring and the slider track uses the accent, filled buttons keep readable text with any accent (e.g. violet), and warnings use the darker text amber", "Windows that are already open, like the clip editor, switch between light and dark right away too" }),
             Tuple.Create("1.14", new[] { "Light and dark mode: Clips follows the look picked in Hallow Toolkit (Light, Dark or Same as Windows), right away", "Settings > Look: Follow Hallow, Light or Dark just for Clips. The title bar, menus, tooltips and every window follow too" }),
@@ -50,20 +51,20 @@ namespace HallowClips
             Background = (Brush)FindResource("Bg"); Foreground = (Brush)FindResource("Text");
             FontFamily = new FontFamily("Segoe UI"); FontSize = 12.5; WindowStartupLocation = WindowStartupLocation.CenterOwner; Look.Track(this);
             var sp = new StackPanel { Margin = new Thickness(26, 20, 26, 20) };
-            sp.Children.Add(new TextBlock { Text = "What's new in Hallow Clips " + Program.Version, FontSize = 20, FontWeight = FontWeights.Bold, Foreground = Accent.Brush, Margin = new Thickness(0, 0, 0, 12) });
+            sp.Children.Add(new TextBlock { Text = "What's new in Hallow Clips " + Program.Version, FontSize = 18, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });   // v1.17: calm title
             foreach (var v in items)
             {
-                sp.Children.Add(new TextBlock { Text = v.Item1, FontWeight = FontWeights.Bold, Foreground = B("#A98BE0"), Margin = new Thickness(0, 6, 0, 3) });
+                sp.Children.Add(new TextBlock { Text = "VERSION " + v.Item1, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("Muted"), Margin = new Thickness(0, 10, 0, 6) });
                 foreach (var line in v.Item2)
                 {
                     var d = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
-                    var dot = new TextBlock { Text = "\u2022", Foreground = Accent.Brush, Width = 16, FontWeight = FontWeights.Bold }; DockPanel.SetDock(dot, Dock.Left);
+                    var dot = new TextBlock { Text = "\u2022", Foreground = (Brush)FindResource("Muted"), Width = 16, FontWeight = FontWeights.Bold }; DockPanel.SetDock(dot, Dock.Left);
                     d.Children.Add(dot); d.Children.Add(new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap });
                     sp.Children.Add(d);
                 }
             }
             var foot = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
-            var all = new Button { Content = "All release notes", Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0) };
+            var all = new Button { Content = "All release notes", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 8, 0) };
             all.Click += (s, e) => { try { Process.Start(new ProcessStartInfo("https://github.com/Dom428/hallow-clips/releases") { UseShellExecute = true }); } catch { } };
             var ok = new Button { Content = "Got it", Style = (Style)FindResource("Accent"), MinWidth = 90 };
             ok.Click += (s, e) => Close();

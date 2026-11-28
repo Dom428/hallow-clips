@@ -52,7 +52,7 @@ namespace HallowClips
             var wp = new WrapPanel();
             foreach (var o in opts)
             {
-                var key = o.Item1; var c = new ToggleButton { Content = o.Item2, Style = (Style)FindResource("Chip"), Margin = new Thickness(0, 0, 6, 0), IsChecked = key == selected, Padding = new Thickness(12, 5, 12, 5) };
+                var key = o.Item1; var c = new ToggleButton { Content = o.Item2, Style = (Style)FindResource("Pill"), Margin = new Thickness(0, 2, 2, 2), IsChecked = key == selected };   // v1.17: quiet pills
                 c.Click += (s, e) => { foreach (ToggleButton x in wp.Children) x.IsChecked = x == c; pick(key); };
                 wp.Children.Add(c);
             }
@@ -92,7 +92,7 @@ namespace HallowClips
             var sp = new StackPanel { Margin = new Thickness(26, 20, 26, 20) };
             sp.Children.Add(Heading("Pick thumbnail"));
             var pic = Pic(508, 286); sp.Children.Add(pic);
-            var time = new TextBlock { Foreground = Accent.Brush, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Width = 62, TextAlignment = TextAlignment.Right };
+            var time = new TextBlock { FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Width = 62, TextAlignment = TextAlignment.Right };
             var s = new Slider { Minimum = 0, Maximum = Math.Max(0.1, duration - 0.1), Value = Math.Min(1, duration / 2), Style = (Style)FindResource("HFader"), VerticalAlignment = VerticalAlignment.Center };
             var row = new DockPanel { Margin = new Thickness(0, 12, 0, 0) }; DockPanel.SetDock(time, Dock.Right); row.Children.Add(time); row.Children.Add(s); sp.Children.Add(row);
             var soon = Soon(() => Preview(s.Value, "scale=512:-2", pic));
@@ -112,7 +112,7 @@ namespace HallowClips
             var sp = new StackPanel { Margin = new Thickness(26, 20, 26, 20) };
             sp.Children.Add(Heading("Export GIF"));
             var pic = Pic(508, 286); sp.Children.Add(pic);
-            var time = new TextBlock { Foreground = Accent.Brush, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Width = 62, TextAlignment = TextAlignment.Right };
+            var time = new TextBlock { FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Width = 62, TextAlignment = TextAlignment.Right };
             var s = new Slider { Minimum = 0, Maximum = Math.Max(0, duration - 0.5), Value = 0, Style = (Style)FindResource("HFader"), VerticalAlignment = VerticalAlignment.Center };
             var row = new DockPanel(); DockPanel.SetDock(time, Dock.Right); row.Children.Add(time); row.Children.Add(s); sp.Children.Add(Labelled("Starts at", row));
             var note = Note("");
@@ -202,8 +202,8 @@ namespace HallowClips
             {
                 int idx = i; var r = rows[i];
                 var d = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
-                var up = new Button { Content = "Up", Tag = "icon", Width = 28, Height = 26, Padding = new Thickness(0), Style = (Style)FindResource("Btn"), Margin = new Thickness(6, 0, 0, 0), ToolTip = "Earlier", IsEnabled = i > 0 };
-                var down = new Button { Content = "Down", Tag = "icon", Width = 28, Height = 26, Padding = new Thickness(0), Style = (Style)FindResource("Btn"), Margin = new Thickness(6, 0, 0, 0), ToolTip = "Later", IsEnabled = i < rows.Count - 1 };
+                var up = new Button { Content = "Up", Tag = "icon", Width = 28, Height = 26, Padding = new Thickness(0), Style = (Style)FindResource("Ghost"), Margin = new Thickness(4, 0, 0, 0), ToolTip = "Earlier", IsEnabled = i > 0 };
+                var down = new Button { Content = "Down", Tag = "icon", Width = 28, Height = 26, Padding = new Thickness(0), Style = (Style)FindResource("Ghost"), Margin = new Thickness(2, 0, 0, 0), ToolTip = "Later", IsEnabled = i < rows.Count - 1 };
                 up.Click += (s, e) => Move(idx, -1); down.Click += (s, e) => Move(idx, 1);
                 DockPanel.SetDock(down, Dock.Right); DockPanel.SetDock(up, Dock.Right); d.Children.Add(down); d.Children.Add(up);
                 if (r.Item2.Parent != null) ((Panel)r.Item2.Parent).Children.Remove(r.Item2);

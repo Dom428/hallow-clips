@@ -21,6 +21,7 @@
 | **1.14** | Light and dark mode: follows Hallow Toolkit's Light / Dark / Same as Windows (theme.json `mode`, live), Settings > Look (Follow Hallow / Light / Dark) for Clips alone; title bar, menus, tooltips and every window; accent text darkened for contrast; pipe `ping` reports `look` |
 | **1.15** | Light mode readability fixes: white slider knobs with an accent ring and an accent track, the Hallow family accent fill / text rule (same as Toolkit 5.16), text amber for warnings, open windows re-theme live; dark unchanged |
 | **1.16** | Auto highlights from the game's own sound (never the game itself): a kill sound taught once from a clip (Teach the kill sound: strip, click, Listen, where else it's heard), Loud moments as a guess; a marker (named chapter) or a clip saved by itself (close hits share one, at most 20 an hour), Sensitivity. Keep clips 30 / 90 / 365 days to the Recycle Bin (never favourites). status.json lastSave / replaySaved / highlights, pipe mark and highlights, Auto highlights in the Hallow icon menu |
+| **1.17** | A cleaner, calmer look matching Hallow Hub 2.28: top bar with Clips / Settings text tabs, one accent button, grouped settings with quiet pills, card-less clip rows with buttons on hover, ghost buttons, slim scroll bars and status bar; light and dark |
 
 ## Next
 ### Gaps vs ShadowPlay / Medal

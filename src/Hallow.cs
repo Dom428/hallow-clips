@@ -98,6 +98,7 @@ namespace HallowClips
             { "#6ED28C", Look.LGreen },   // switch on
             { "#ECE8F4", Look.LText },    // Text
             { "#8F88A0", Look.LMuted },   // Muted
+            { "#CFC8DC", "#3D3748" },     // v1.17: quiet text (ghost buttons, pills)
             { "#A98BE0", Look.LLilac },   // lilac headings
             { "#C8414B", "#F6D5D8" },     // pressed toggle (light red, dark text)
             { "#E05A64", Look.LRed },
@@ -177,9 +178,9 @@ namespace HallowClips
             sp.Children.Add(Heading("Hallow Clips closed unexpectedly last time"));
             sp.Children.Add(new TextBlock { Text = "A crash report was saved on this PC (" + Path.GetFileName(report) + "). Nothing was sent anywhere. Your clips are fine; a session that was recording is finished into an MP4 by itself.", TextWrapping = TextWrapping.Wrap, Foreground = (Brush)FindResource("Muted"), Margin = new Thickness(0, 4, 0, 0) });
             var foot = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
-            var details = new Button { Content = "Show details", Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0) };
+            var details = new Button { Content = "Show details", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 8, 0) };
             details.Click += (s, e) => { try { Process.Start("notepad.exe", "\"" + report + "\""); } catch { } };
-            var folder = new Button { Content = "Open folder", Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0) };
+            var folder = new Button { Content = "Open folder", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 8, 0) };
             folder.Click += (s, e) => { try { Process.Start("explorer.exe", "/select,\"" + report + "\""); } catch { } };
             var ok = new Button { Content = "OK", Style = (Style)FindResource("Accent"), MinWidth = 80, IsDefault = true, IsCancel = true };
             ok.Click += (s, e) => Close();
