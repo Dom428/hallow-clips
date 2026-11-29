@@ -28,14 +28,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Clips")]
 [assembly: AssemblyProduct("Hallow Clips")]
 [assembly: AssemblyDescription("Instant replay: save the last moments of your game")]
-[assembly: AssemblyVersion("1.17.1.0")]
-[assembly: AssemblyFileVersion("1.17.1.0")]
+[assembly: AssemblyVersion("1.17.2.0")]
+[assembly: AssemblyFileVersion("1.17.2.0")]
 
 namespace HallowClips
 {
     public static class Program
     {
-        public const string Version = "1.17.1";
+        public const string Version = "1.17.2";
         // tests: no pop-ups, no tray icon, no balloons, no update check (they go to logs in the test data folder)
         public static bool Quiet { get { return Environment.GetEnvironmentVariable("HALLOWCLIPS_TEST_QUIET") == "1"; } }
         [STAThread]
@@ -541,7 +541,7 @@ namespace HallowClips
             sessionBtn.Click += (s, e) => ToggleSession();
             var hb = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             updateBtn = new Button { Content = "Update", Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0), Visibility = pending != null ? Visibility.Visible : Visibility.Collapsed };
-            if (pending != null) updateBtn.Content = "Update to v" + pending.Version.ToString(2);
+            if (pending != null) updateBtn.Content = "Update to v" + Updater.Ver(pending.Version);
             updateBtn.Click += (s, e) => InstallUpdate();
             updateBtn.IsVisibleChanged += (s, e) => FitTop(0);
             hb.Children.Add(updateBtn); hb.Children.Add(sessionBtn); hb.Children.Add(saveNow);
@@ -1336,9 +1336,9 @@ namespace HallowClips
                     S.LastUpdateCheck = DateTime.Now.ToString("o"); S.Save();
                     if (r == null) { if (manual) Status("Couldn't reach the update server - try again later."); return; }
                     if (!Updater.IsNewer(r)) { if (manual) Status("You have the newest version (v" + Program.Version + ")."); return; }
-                    pending = r; updateBtn.Content = "Update to v" + r.Version.ToString(2); updateBtn.Visibility = Visibility.Visible;
+                    pending = r; updateBtn.Content = "Update to v" + Updater.Ver(r.Version); updateBtn.Visibility = Visibility.Visible;
                     updateBtn.ToolTip = (r.Notes ?? "").Length > 600 ? r.Notes.Substring(0, 600) + "..." : r.Notes;
-                    Status("Hallow Clips v" + r.Version.ToString(2) + " is out - click Update at the top (your clips and settings are kept).");
+                    Status("Hallow Clips v" + Updater.Ver(r.Version) + " is out - click Update at the top (your clips and settings are kept).");
                 }));
             }) { IsBackground = true }.Start();
         }
@@ -1346,14 +1346,14 @@ namespace HallowClips
         {
             if (pending == null) return;
             if (session != null || finishing) { Status("Stop the session recording first, then update."); return; }
-            if (MessageBox.Show(this, "Install Hallow Clips v" + pending.Version.ToString(2) + " now?\n\nIt downloads from GitHub, checks the file, and reopens by itself. Your clips, settings and video engine are kept.", "Update Hallow Clips", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(this, "Install Hallow Clips v" + Updater.Ver(pending.Version) + " now?\n\nIt downloads from GitHub, checks the file, and reopens by itself. Your clips, settings and video engine are kept.", "Update Hallow Clips", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
             updateBtn.IsEnabled = false; updateBtn.Content = "Updating..."; var r = pending; S.Save();
             new Thread(() =>
             {
                 var err = Updater.Install(r);
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    if (err != null) { Status(err); updateBtn.IsEnabled = true; updateBtn.Content = "Update to v" + r.Version.ToString(2); }
+                    if (err != null) { Status(err); updateBtn.IsEnabled = true; updateBtn.Content = "Update to v" + Updater.Ver(r.Version); }
                     else { rec.Stop(); Status("Installing the update - Hallow Clips reopens in a few seconds."); }   // the installer closes this copy
                 }));
             }) { IsBackground = true }.Start();

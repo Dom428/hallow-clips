@@ -24,6 +24,7 @@ Instant replay for your games - part of the Hallow family with [Hallow Hub](http
 - **Keep clips** (1.16): clips and sessions older than 30 days, 90 days or a year go to the Recycle Bin by themselves (at start, after each save and every hour) - never favourites, never a permanent delete; works next to the Space limit
 - **A cleaner, calmer look matching Hallow Hub** (1.17): a slim top bar with *Clips* and *Settings* text tabs (accent underline), the accent kept for *Save a clip now*; settings in groups (Recording, Sound, Discord, Auto highlights, Storage, App) with quiet pill choices; clip rows without cards that show their buttons under the mouse (or keyboard focus); quiet ghost buttons, rounded tick boxes, slim scroll bars and a slim status bar - in light and dark
 - **Cleaner wording** (1.17.1): Hallow's own names on everyday screens; the parts that power it are listed under Settings > About
+- **Full version numbers** (1.17.2): Update prompts show the full version number (e.g. v1.4.1)
 - Sound locked to the clock, so it stays in step with the picture however long you play
 - Hallow family link: other Hallow apps save a clip and list your clips (see below)
 
