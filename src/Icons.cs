@@ -22,7 +22,7 @@ namespace HallowClips
             { "Favourite", "star" }, { "Trim", "scissors" }, { "Copy for Discord", "discord" }, { "Rename", "pen" }, { "Cancel", "xmark" }, { "Save trimmed copy", "scissors" }, { "Record session", "circle-dot" }, { "Show details", "eye" }, { "More", "ellipsis" }, { "Settings", "gear" }, { "Check for updates", "arrows-rotate" }, { "Updating...", "spinner" }, { "Highlight reel", "film" }, { "Make highlight reel", "film" }, { "Make GIF", "image" }, { "Make phone version", "mobile-screen" }, { "Use this picture", "image" }, { "Save title", "heading" }, { "Up", "arrow-up" }, { "Down", "arrow-down" }, { "Open folder", "folder-open" }, { "Finishing...", "spinner" },
             { "Save edited copy", "scissors" }, { "Move to Recycle Bin", "trash-can" }, { "Storage", "hard-drive" }, { "Select", "check" }, { "Select all shown", "check" }, { "Clear", "xmark" }, { "Clear filters", "xmark" }, { "Favourites", "star" },   // v1.12
         };
-        static readonly string[][] Prefixes = { new[] { "Set up FFmpeg", "download" }, new[] { "Stop recording", "circle-stop" }, new[] { "Update", "download" }, new[] { "Show more", "arrow-down" } };
+        static readonly string[][] Prefixes = { new[] { "Set up the video engine", "download" }, new[] { "Stop recording", "circle-stop" }, new[] { "Update", "download" }, new[] { "Show more", "arrow-down" } };
         public static string ForLabel(string label)
         {
             if (string.IsNullOrEmpty(label)) return null;

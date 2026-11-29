@@ -4,8 +4,11 @@ HOW TO INSTALL
 1. Right-click the zip > Properties > tick "Unblock" > OK
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
-4. The first time, click "Set up FFmpeg" - it downloads the free FFmpeg recorder (about 171 MB) from GitHub
+4. The first time, click "Set up the video engine" - it downloads the free FFmpeg recorder (about 171 MB) from GitHub
    and checks it before use.
+
+WHAT'S NEW IN 1.17.1
+- Cleaner wording: Hallow's own names on everyday screens; the parts that power it are listed under Settings > About
 
 WHAT'S NEW IN 1.17
 - A cleaner, calmer look matching Hallow Hub: Clips and Settings tabs, settings in groups, quiet buttons, clip rows that show their buttons when you point at them, slim scroll bars - in light and dark.

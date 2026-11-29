@@ -163,7 +163,7 @@ namespace HallowClips
         public bool Start()
         {
             Stop(); Error = null; lastRam = null;
-            var exe = S.Ffmpeg; if (exe == null) { Error = "FFmpeg isn't set up yet."; return false; }
+            var exe = S.Ffmpeg; if (exe == null) { Error = "The video engine isn't set up yet. Details: FFmpeg isn't set up."; return false; }
             Codec = S.Codec == "hevc" || S.Codec == "av1" ? S.Codec : "h264";
             segExt = Codec == "av1" ? "mkv" : "ts";   // MPEG-TS can't carry AV1
             if (SessionFile == null)
@@ -254,7 +254,7 @@ namespace HallowClips
                 logTimer = new Timer(_ => WriteLog(), null, 30000, 60000);   // also while recording, in case the app is closed hard
                 return true;
             }
-            catch (Exception e) { Error = "Couldn't start FFmpeg: " + e.Message; Stop(); return false; }
+            catch (Exception e) { Error = "Couldn't start the video engine. Details: FFmpeg - " + e.Message; Stop(); return false; }
         }
 
         public void Stop()

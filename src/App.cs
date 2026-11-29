@@ -28,14 +28,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Clips")]
 [assembly: AssemblyProduct("Hallow Clips")]
 [assembly: AssemblyDescription("Instant replay: save the last moments of your game")]
-[assembly: AssemblyVersion("1.17.0.0")]
-[assembly: AssemblyFileVersion("1.17.0.0")]
+[assembly: AssemblyVersion("1.17.1.0")]
+[assembly: AssemblyFileVersion("1.17.1.0")]
 
 namespace HallowClips
 {
     public static class Program
     {
-        public const string Version = "1.17";
+        public const string Version = "1.17.1";
         // tests: no pop-ups, no tray icon, no balloons, no update check (they go to logs in the test data folder)
         public static bool Quiet { get { return Environment.GetEnvironmentVariable("HALLOWCLIPS_TEST_QUIET") == "1"; } }
         [STAThread]
@@ -578,7 +578,7 @@ namespace HallowClips
             cs.Children.Add(sr);
             cs.Children.Add(new TextBlock { Text = "Press Ctrl+Alt+S in any game to save the last moments. Your game sound and your mic are on separate tracks.", Foreground = (Brush)FindResource("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(22, 4, 0, 0) });
             var fr = new DockPanel { Margin = new Thickness(22, 6, 0, 0) };
-            setupBtn = new Button { Content = "Set up FFmpeg (171 MB)", Style = (Style)FindResource("Accent"), Margin = new Thickness(0, 4, 12, 0) };
+            setupBtn = new Button { Content = "Set up the video engine (171 MB)", Style = (Style)FindResource("Accent"), Margin = new Thickness(0, 4, 12, 0) };
             setupBtn.Click += (s, e) => SetupFfmpeg();
             DockPanel.SetDock(setupBtn, Dock.Left); fr.Children.Add(setupBtn);
             ffState = new TextBlock { Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }; fr.Children.Add(ffState);
@@ -757,6 +757,16 @@ namespace HallowClips
             DockPanel.SetDock(upd, Dock.Right); keys.Children.Add(upd);
             keys.Children.Add(new TextBlock { Text = "Hallow Clips " + Program.Version + "   ·   Ctrl+Alt+S clip   ·   Ctrl+Alt+R session   ·   Ctrl+Alt+P screenshot   ·   Ctrl+Alt+B marker", Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
             gApp.Children.Add(keys);
+            // v1.17.1: the one place that names what powers Hallow Clips (everyday screens say "the video engine")
+            var gAbout = group("About");
+            gAbout.Children.Add(new TextBlock { Text = "What powers Hallow Clips " + Program.Version + ":", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 4) });
+            foreach (var line in new[] {
+                "Video engine: FFmpeg by the FFmpeg developers (LGPL build from BtbN/FFmpeg-Builds) - downloaded once from GitHub when you set it up, checked against GitHub's SHA-256 and kept in Hallow Clips' own folder with its licence (FFmpeg-LICENSE.txt). Never part of an update.",
+                "Picture: Windows Desktop Duplication, encoded on your graphics card (NVENC / AMF / Quick Sync).",
+                "Sound: Windows audio loopback (WASAPI) - per app on Windows 10 2004 or newer.",
+                "Updates: Hallow Clips' GitHub releases, checked against their SHA-256.",
+                "Icons: Font Awesome Free by Fonticons, Inc. (CC BY 4.0 - FontAwesome-LICENSE.txt)." })
+                gAbout.Children.Add(new TextBlock { Text = "•  " + line, Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 2) });
             settingsPanel = new ScrollViewer { Content = set, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 0, -12, 0) };
             // ---- clips
             var page = new DockPanel();
@@ -815,8 +825,8 @@ namespace HallowClips
         {
             var ok = S.Ffmpeg != null;
             setupBtn.Visibility = ok ? Visibility.Collapsed : Visibility.Visible;
-            ffState.Text = ok ? "Records with FFmpeg on your graphics card - " + S.Seconds + " s clips at " + S.Fps + " fps. Clips go to " + S.ClipsFolder + "." :
-                "Hallow Clips records with FFmpeg (free). It downloads once from GitHub and is checked before use.";
+            ffState.Text = ok ? "Records on your graphics card - " + S.Seconds + " s clips at " + S.Fps + " fps. Clips go to " + S.ClipsFolder + "." :
+                "Hallow Clips needs its video engine (free) - it downloads once and is checked before use. Details: FFmpeg, from GitHub.";
             bool on = rec.Running || (Snap.On && ok);
             dot.Background = on ? B("#E0424C") : B("#5A5268");
             var paused = PausedFor;   // v1.11
@@ -831,9 +841,9 @@ namespace HallowClips
         // ---- FFmpeg: the LGPL build from BtbN/FFmpeg-Builds on GitHub, checked against GitHub's SHA-256 before it's used
         void SetupFfmpeg()
         {
-            if (MessageBox.Show(this, "Download FFmpeg now?\n\nAbout 171 MB from github.com/BtbN/FFmpeg-Builds (the free LGPL build). It's checked against GitHub's checksum before use, and kept in Hallow Clips' own folder.",
+            if (MessageBox.Show(this, "Download the video engine now?\n\nFFmpeg, about 171 MB from github.com/BtbN/FFmpeg-Builds (the free LGPL build). It's checked against GitHub's checksum before use, and kept in Hallow Clips' own folder.",
                 "Hallow Clips", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
-            setupBtn.IsEnabled = false; ffState.Text = "Downloading FFmpeg...";
+            setupBtn.IsEnabled = false; ffState.Text = "Downloading the video engine...";
             new Thread(() =>
             {
                 string err = null;
@@ -847,7 +857,7 @@ namespace HallowClips
                     if (!digest.StartsWith("sha256:")) throw new Exception("GitHub didn't give a checksum, so it wasn't used.");
                     var dir = Path.Combine(ClipSettings.Dir, "ffmpeg"); var zip = Path.Combine(ClipSettings.Dir, "ffmpeg-download.zip");
                     Directory.CreateDirectory(ClipSettings.Dir);
-                    wc.DownloadProgressChanged += (s, e) => Dispatcher.BeginInvoke(new Action(() => ffState.Text = "Downloading FFmpeg... " + e.ProgressPercentage + "%"));
+                    wc.DownloadProgressChanged += (s, e) => Dispatcher.BeginInvoke(new Action(() => ffState.Text = "Downloading the video engine... " + e.ProgressPercentage + "%"));
                     var done = new ManualResetEvent(false); Exception dl = null;
                     wc.Headers.Remove(HttpRequestHeader.UserAgent); wc.Headers[HttpRequestHeader.UserAgent] = "HallowClips";
                     wc.DownloadFileCompleted += (s, e) => { dl = e.Error; done.Set(); };
@@ -864,7 +874,7 @@ namespace HallowClips
                     File.Delete(zip);
                 }
                 catch (Exception e) { err = e.Message; }
-                Dispatcher.BeginInvoke(new Action(() => { setupBtn.IsEnabled = true; if (err != null) ffState.Text = "Couldn't set up FFmpeg: " + err; UpdateState(); Decide(); }));
+                Dispatcher.BeginInvoke(new Action(() => { setupBtn.IsEnabled = true; if (err != null) ffState.Text = "Couldn't set up the video engine. Details: FFmpeg - " + err; UpdateState(); Decide(); }));
             }) { IsBackground = true }.Start();
         }
 
@@ -1251,7 +1261,7 @@ namespace HallowClips
         readonly HashSet<string> busy = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         void Work(string clip, string doing, Func<string> job, Action<string> done)
         {
-            if (busy.Contains(clip) || S.Ffmpeg == null) { if (S.Ffmpeg == null) Status("Set up FFmpeg first."); return; }
+            if (busy.Contains(clip) || S.Ffmpeg == null) { if (S.Ffmpeg == null) Status("Set up the video engine first (Settings). Details: FFmpeg isn't set up."); return; }
             busy.Add(clip); Status(doing); FillClips();
             new Thread(() =>
             {
@@ -1261,7 +1271,7 @@ namespace HallowClips
         }
         void TrimClip(string clip)
         {
-            var ff = S.Ffmpeg; if (ff == null) { Status("Set up FFmpeg first."); return; }
+            var ff = S.Ffmpeg; if (ff == null) { Status("Set up the video engine first (Settings). Details: FFmpeg isn't set up."); return; }
             if (busy.Contains(clip)) return;
             Status("Reading the clip...");
             new Thread(() =>
@@ -1317,14 +1327,14 @@ namespace HallowClips
         void CheckForUpdate(bool manual)
         {
             if (Snap.On) return;
-            if (manual) Status("Checking GitHub for a newer Hallow Clips...");
+            if (manual) Status("Checking for a newer Hallow Clips...");
             new Thread(() =>
             {
                 var r = Updater.Latest();
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
                     S.LastUpdateCheck = DateTime.Now.ToString("o"); S.Save();
-                    if (r == null) { if (manual) Status("Couldn't reach GitHub - try again later."); return; }
+                    if (r == null) { if (manual) Status("Couldn't reach the update server - try again later."); return; }
                     if (!Updater.IsNewer(r)) { if (manual) Status("You have the newest version (v" + Program.Version + ")."); return; }
                     pending = r; updateBtn.Content = "Update to v" + r.Version.ToString(2); updateBtn.Visibility = Visibility.Visible;
                     updateBtn.ToolTip = (r.Notes ?? "").Length > 600 ? r.Notes.Substring(0, 600) + "..." : r.Notes;
@@ -1336,7 +1346,7 @@ namespace HallowClips
         {
             if (pending == null) return;
             if (session != null || finishing) { Status("Stop the session recording first, then update."); return; }
-            if (MessageBox.Show(this, "Install Hallow Clips v" + pending.Version.ToString(2) + " now?\n\nIt downloads from GitHub, checks the file, and reopens by itself. Your clips, settings and FFmpeg are kept.", "Update Hallow Clips", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(this, "Install Hallow Clips v" + pending.Version.ToString(2) + " now?\n\nIt downloads from GitHub, checks the file, and reopens by itself. Your clips, settings and video engine are kept.", "Update Hallow Clips", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
             updateBtn.IsEnabled = false; updateBtn.Content = "Updating..."; var r = pending; S.Save();
             new Thread(() =>
             {
@@ -1474,7 +1484,7 @@ namespace HallowClips
         // teach: the clip's game sound is read once, then the window picks the moment
         void TeachKill(string clip)
         {
-            var ff = S.Ffmpeg; if (ff == null) { Status("Set up FFmpeg first."); return; }
+            var ff = S.Ffmpeg; if (ff == null) { Status("Set up the video engine first (Settings). Details: FFmpeg isn't set up."); return; }
             if (busy.Contains(clip)) return;
             Status("Listening to " + Path.GetFileName(clip) + "...");
             new Thread(() =>
@@ -1535,7 +1545,7 @@ namespace HallowClips
         bool reeling;
         void MakeReel()
         {
-            var ff = S.Ffmpeg; if (ff == null) { Status("Set up FFmpeg first."); return; }
+            var ff = S.Ffmpeg; if (ff == null) { Status("Set up the video engine first (Settings). Details: FFmpeg isn't set up."); return; }
             if (reeling) { Status("A highlight reel is already being made."); return; }
             var all = RecentClips(40); if (all.Count == 0) { Status("No clips yet."); return; }
             var w = new ReelWindow(all, ReelName, DurationOf) { Owner = this }; w.ShowDialog(); if (!w.Ok) return;
@@ -1620,7 +1630,7 @@ namespace HallowClips
         {
             // v1.17: Settings (the whole page), Clips with the first row under the mouse, and both at the narrowest width
             ShowPage(true);
-            Snap.Save(this, System.IO.Path.Combine(dir, "main.png"), 820, 1500);
+            Snap.Save(this, System.IO.Path.Combine(dir, "main.png"), 820, 1640);   // v1.17.1: tall enough for About
             Snap.Save(this, System.IO.Path.Combine(dir, "settings-narrow.png"), MinWidth, 900);
             ShowPage(false); snapHot = 0; FillClips();
             Snap.Save(this, System.IO.Path.Combine(dir, "main-folded.png"), 820, 900);

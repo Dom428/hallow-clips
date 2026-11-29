@@ -13,6 +13,7 @@ namespace HallowClips
     {
         // Newest first. One or two short lines per version.
         public static readonly Tuple<string, string[]>[] Notes = {
+            Tuple.Create("1.17.1", new[] { "Cleaner wording: Hallow's own names on everyday screens; the parts that power it are listed under Settings > About" }),
             Tuple.Create("1.17", new[] { "A cleaner, calmer look matching Hallow Hub: Clips and Settings tabs, quiet buttons, settings in groups, clip rows that show their buttons when you point at them, and slim scroll bars - in light and dark" }),
             Tuple.Create("1.16", new[] { "Auto highlights (Settings, off unless you pick it): teach Clips your game's kill sound from one of your clips (... > Teach the kill sound), and it listens for it in the game's sound while you play - a marker, or a clip saved by itself. Loud moments is there too. It never looks inside the game", "Keep clips: clips older than 30 days, 90 days or a year go to the Recycle Bin by themselves (favourites stay). Other Hallow apps see the last saved clip (status.json lastSave) and can add a marker" }),
             Tuple.Create("1.15", new[] { "Light mode readability fixes: slider knobs are white with an accent ring and the slider track uses the accent, filled buttons keep readable text with any accent (e.g. violet), and warnings use the darker text amber", "Windows that are already open, like the clip editor, switch between light and dark right away too" }),
