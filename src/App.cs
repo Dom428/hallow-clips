@@ -28,14 +28,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Clips")]
 [assembly: AssemblyProduct("Hallow Clips")]
 [assembly: AssemblyDescription("Instant replay: save the last moments of your game")]
-[assembly: AssemblyVersion("1.17.2.0")]
-[assembly: AssemblyFileVersion("1.17.2.0")]
+[assembly: AssemblyVersion("1.18.0.0")]
+[assembly: AssemblyFileVersion("1.18.0.0")]
 
 namespace HallowClips
 {
     public static class Program
     {
-        public const string Version = "1.17.2";
+        public const string Version = "1.18";
         // tests: no pop-ups, no tray icon, no balloons, no update check (they go to logs in the test data folder)
         public static bool Quiet { get { return Environment.GetEnvironmentVariable("HALLOWCLIPS_TEST_QUIET") == "1"; } }
         [STAThread]
@@ -118,7 +118,7 @@ namespace HallowClips
         List<Game> games = new List<Game>();
         readonly Toast toast = new Toast();
         readonly bool startHidden; bool exiting, toldTray, saving;
-        TextBlock state, ffState; Border dot; StackPanel clipsList; Button setupBtn; WF.NotifyIcon tray;
+        TextBlock state, ffState, spaceText; Border dot; StackPanel clipsList; Button setupBtn; WF.NotifyIcon tray;
 
         public MainWindow(bool hidden)
         {
@@ -129,6 +129,7 @@ namespace HallowClips
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             try { Icon = AppIcon(); } catch { }
             Content = Build();
+            PreviewKeyDown += OnListKey;   // v1.18: keys in the clip list
             Look.Track(this);   // v1.14: the title bar follows light / dark
             Closing += (s, e) =>
             {
@@ -413,6 +414,32 @@ namespace HallowClips
             if (durations.TryGetValue(f.FullName, out c) && c.Item1 == f.Length && c.Item2 == f.LastWriteTimeUtc) return c.Item3;
             var d = Math.Round(Mp4.Duration(f.FullName), 1); durations[f.FullName] = Tuple.Create(f.Length, f.LastWriteTimeUtc, d); return d;
         }
+        // v1.18: a save cut short (crash, power cut, full disk) - read from the MP4's boxes once per file version
+        readonly Dictionary<string, Tuple<long, DateTime, string>> states = new Dictionary<string, Tuple<long, DateTime, string>>(StringComparer.OrdinalIgnoreCase);
+        bool DamagedOf(FileInfo f)
+        {
+            Tuple<long, DateTime, string> c; string st;
+            if (states.TryGetValue(f.FullName, out c) && c.Item1 == f.Length && c.Item2 == f.LastWriteTimeUtc) st = c.Item3;
+            else { st = ClipIndex.Mp4State(f.FullName); states[f.FullName] = Tuple.Create(f.Length, f.LastWriteTimeUtc, st); }
+            return ClipIndex.IsDamaged(st, f.LastWriteTime, DateTime.Now);
+        }
+        // v1.18: free space on the clips drive, looked up at most every 30 s (tests: HALLOWCLIPS_TEST_FREEBYTES)
+        long freeCache = -1; DateTime freeAt = DateTime.MinValue;
+        long FreeNow()
+        {
+            long t; var tv = Environment.GetEnvironmentVariable("HALLOWCLIPS_TEST_FREEBYTES");
+            if (!string.IsNullOrEmpty(tv) && long.TryParse(tv, out t)) return t;
+            if ((DateTime.Now - freeAt).TotalSeconds > 30) { freeCache = ClipIndex.FreeBytes(S.ClipsFolder); freeAt = DateTime.Now; }
+            return freeCache;
+        }
+        string ClipsDrive { get { try { return Path.GetPathRoot(Path.GetFullPath(S.ClipsFolder)).TrimEnd('\\'); } catch { return ""; } } }
+        // v1.18: status.json "library" - the whole clips folder at a glance for Hallow Hub / Remote
+        Dictionary<string, object> LibraryInfo()
+        {
+            var all = ClipIndex.All(S.ClipsFolder); var free = FreeNow();
+            return new Dictionary<string, object> { { "clips", all.Count }, { "bytes", all.Sum(f => f.Length) }, { "favorites", all.Count(f => S.IsFavorite(f.FullName)) },
+                { "damaged", all.Count(DamagedOf) }, { "freeBytes", free >= 0 ? (object)free : null }, { "space", ClipIndex.SpaceLevel(free) }, { "sort", ClipIndex.NormalizeSort(S.LibrarySort) } };
+        }
         string StatusJson()
         {
             // v1.4: a clip's folder is its game's name made safe for Windows ("Warcraft III: Reforged" -> "Warcraft III_ Reforged");
@@ -424,18 +451,18 @@ namespace HallowClips
             {
                 var jpg = ThumbPath(f.FullName); Game g; byFolder.TryGetValue(f.Directory.Name, out g);
                 clips.Add(new Dictionary<string, object> { { "file", f.FullName }, { "game", g != null ? g.Name : f.Directory.Name }, { "installDir", g != null ? g.InstallDir : null }, { "time", Family.Time(f.LastWriteTime) }, { "sizeBytes", f.Length },
-                    { "durationSec", DurationOf(f) }, { "title", TitleOf(f) }, { "thumb", File.Exists(jpg) ? jpg : null }, { "favorite", S.IsFavorite(f.FullName) } });
+                    { "durationSec", DurationOf(f) }, { "title", TitleOf(f) }, { "thumb", File.Exists(jpg) ? jpg : null }, { "favorite", S.IsFavorite(f.FullName) }, { "damaged", DamagedOf(f) } });
             }
             var cur = Current; var cg = cur == null ? null : cur.Game.Parent ?? cur.Game;
             return Family.Json(new Dictionary<string, object> { { "app", "Clips" }, { "version", Program.Version }, { "updated", Family.Time(DateTime.Now) },
-                { "recording", rec.Running }, { "pausedFor", PausedFor }, { "game", cg != null ? cg.Name : null }, { "installDir", cg != null ? cg.InstallDir : null }, { "seconds", S.Seconds }, { "folder", S.ClipsFolder }, { "trayHosted", hostedByHub }, { "lastCrash", Crash.Last().HasValue ? Family.Time(Crash.Last().Value) : null }, { "lastSave", lastSave }, { "replaySaved", lastSave != null ? lastSave["time"] : null }, { "highlights", HighlightsInfo() }, { "clips", clips } });
+                { "recording", rec.Running }, { "pausedFor", PausedFor }, { "game", cg != null ? cg.Name : null }, { "installDir", cg != null ? cg.InstallDir : null }, { "seconds", S.Seconds }, { "folder", S.ClipsFolder }, { "trayHosted", hostedByHub }, { "lastCrash", Crash.Last().HasValue ? Family.Time(Crash.Last().Value) : null }, { "lastSave", lastSave }, { "replaySaved", lastSave != null ? lastSave["time"] : null }, { "highlights", HighlightsInfo() }, { "library", LibraryInfo() }, { "clips", clips } });
         }
         string lastStatusKey;
         // writes status.json when something changed (force: the clip list changed)
         void WriteStatus(bool force)
         {
             if (Snap.On) return;
-            var key = rec.Running + "|" + PausedFor + "|" + (Current != null ? GameName : "") + "|" + S.Seconds + "|" + S.ClipsFolder + "|" + hostedByHub + "|" + HlMode + "|" + (hl != null);
+            var key = rec.Running + "|" + PausedFor + "|" + (Current != null ? GameName : "") + "|" + S.Seconds + "|" + S.ClipsFolder + "|" + hostedByHub + "|" + HlMode + "|" + (hl != null) + "|" + ClipIndex.SpaceLevel(FreeNow());   // v1.18: space level too
             if (!force && key == lastStatusKey) return;
             lastStatusKey = key;
             if (statusSoon == null) { statusSoon = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) }; statusSoon.Tick += (s, e) => { statusSoon.Stop(); var json = StatusJson(); new Thread(() => Family.WriteStatus(json)) { IsBackground = true }.Start(); }; }
@@ -505,8 +532,9 @@ namespace HallowClips
                     saving = false;
                     if (f != null)
                     {
-                        if (overlay) toast.Hide(); else toast.Flash(said + " - " + (auto && title != null ? title + ", " : name + ", ") + secs + " s");
-                        Status((auto ? "Auto highlight (" + title + ") saved " : "Saved ") + Path.GetFileName(f));
+                        freeAt = DateTime.MinValue; var free = FreeNow(); var lowWarn = ClipIndex.SpaceWarning(free, ClipsDrive);   // v1.18: low disk space
+                        if (overlay) toast.Hide(); else toast.Flash(said + " - " + (auto && title != null ? title + ", " : name + ", ") + secs + " s" + (ClipIndex.SpaceLevel(free) == "full" ? " (disk almost full)" : ""));
+                        Status((auto ? "Auto highlight (" + title + ") saved " : "Saved ") + Path.GetFileName(f) + (lowWarn != null ? ".  " + lowWarn : ""));
                         // v1.16: status.json lastSave - Hallow Overlay / Hub / Remote can say "Replay saved" (seq goes up with every save)
                         lastSave = new Dictionary<string, object> { { "seq", ++saveSeq }, { "file", f }, { "time", Family.Time(DateTime.Now) }, { "seconds", secs }, { "game", name }, { "how", how ?? "app" }, { "auto", auto }, { "title", title } };
                         FillClips(); WriteStatus(true); EnforceLimit();
@@ -557,7 +585,7 @@ namespace HallowClips
             // ---- slim status bar: what's going on in the background, and the hotkey
             var bar = new Border { Background = (Brush)FindResource("Panel"), Height = 30, Padding = new Thickness(24, 0, 24, 0) }; DockPanel.SetDock(bar, Dock.Bottom);
             var bd = new DockPanel();
-            var keyHint = new TextBlock { Text = "Ctrl+Alt+S saves a clip", Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
+            var keyHint = new TextBlock { Text = "Ctrl+Alt+S saves a clip", ToolTip = ClipIndex.KeysHelp, Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
             DockPanel.SetDock(keyHint, Dock.Right); bd.Children.Add(keyHint);
             statusText = new TextBlock { Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
             bd.Children.Add(statusText); bar.Child = bd; outer.Children.Add(bar);
@@ -583,6 +611,9 @@ namespace HallowClips
             DockPanel.SetDock(setupBtn, Dock.Left); fr.Children.Add(setupBtn);
             ffState = new TextBlock { Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }; fr.Children.Add(ffState);
             cs.Children.Add(fr);
+            // v1.18: low disk space on the clips drive (amber; hidden while there's room)
+            spaceText = new TextBlock { Foreground = B("#FFB060"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(22, 6, 0, 0), Visibility = Visibility.Collapsed };
+            cs.Children.Add(spaceText);
             card.Child = cs; root.Children.Add(card);
             // ---- settings, in groups
             var set = new StackPanel { Margin = new Thickness(0, 0, 12, 16) };
@@ -757,6 +788,7 @@ namespace HallowClips
             DockPanel.SetDock(upd, Dock.Right); keys.Children.Add(upd);
             keys.Children.Add(new TextBlock { Text = "Hallow Clips " + Program.Version + "   ·   Ctrl+Alt+S clip   ·   Ctrl+Alt+R session   ·   Ctrl+Alt+P screenshot   ·   Ctrl+Alt+B marker", Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
             gApp.Children.Add(keys);
+            gApp.Children.Add(new TextBlock { Text = ClipIndex.KeysHelp, Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 2) });   // v1.18
             // v1.17.1: the one place that names what powers Hallow Clips (everyday screens say "the video engine")
             var gAbout = group("About");
             gAbout.Children.Add(new TextBlock { Text = "What powers Hallow Clips " + Program.Version + ":", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 4) });
@@ -786,6 +818,17 @@ namespace HallowClips
             var hdr = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             hdr.Children.Add(new TextBlock { Text = "YOUR CLIPS", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0) });
             countText = new TextBlock { FontSize = 11, Foreground = (Brush)FindResource("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) }; hdr.Children.Add(countText);
+            // v1.18: sort order (remembered) - a quiet button next to the count, the orders in its menu
+            sortBtn = new Button { Content = ClipIndex.SortName(S.LibrarySort), Style = (Style)FindResource("Ghost"), FontSize = 11.5, Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Sort your clips: newest, oldest, biggest, longest or by name" };
+            var sortMenu = new ContextMenu();
+            foreach (var so in ClipIndex.Sorts)
+            {
+                var key = so; var m = new MenuItem { Header = ClipIndex.SortName(so), IsCheckable = true, IsChecked = ClipIndex.NormalizeSort(S.LibrarySort) == so };
+                m.Click += (s, e) => { S.LibrarySort = key; S.Save(); foreach (MenuItem x in sortMenu.Items) x.IsChecked = x == m; sortBtn.Content = ClipIndex.SortName(key); showCount = PageSize; FillClips(); };
+                sortMenu.Items.Add(m);
+            }
+            sortBtn.ContextMenu = sortMenu; sortBtn.Click += (s, e) => { sortMenu.PlacementTarget = sortBtn; sortMenu.Placement = PlacementMode.Bottom; sortMenu.IsOpen = true; };
+            hdr.Children.Add(sortBtn);
             ch.Children.Add(hdr);
             page.Children.Add(ch);
             page.Children.Add(BuildFilters());
@@ -835,6 +878,11 @@ namespace HallowClips
             if (anywayBtn != null) { anywayBtn.Visibility = DiscordChoice ? Visibility.Visible : Visibility.Collapsed; anywayBtn.Content = recordAnyway ? "Pause for Discord" : "Record anyway"; }
             state.Text = !ok ? "Not set up yet" : !S.On ? "Instant replay is off" : paused != null ? "Paused - Discord Clips is recording " + (Current != null ? GameName : "your screen") + ", so only one recorder runs" : on ? "Recording " + (Current != null ? GameName : "your screen") + " - Ctrl+Alt+S saves the last " + S.Seconds + " s"
                 : S.OnlyInGame ? "Waiting for a game - it starts by itself" : "Starting...";
+            if (spaceText != null)
+            {
+                var warn = ok ? ClipIndex.SpaceWarning(FreeNow(), ClipsDrive) : null;
+                spaceText.Text = warn ?? ""; spaceText.Visibility = warn != null ? Visibility.Visible : Visibility.Collapsed;
+            }
             if (tray != null) tray.Text = rec.Running ? "Hallow Clips - recording (Ctrl+Alt+S)" : paused != null ? "Hallow Clips - paused for Discord Clips" : "Hallow Clips";
         }
 
@@ -884,13 +932,22 @@ namespace HallowClips
         readonly HashSet<string> selected = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         bool selecting, showStorage, fillingGames; int showCount = PageSize; const int PageSize = 20;
         List<FileInfo> shown = new List<FileInfo>();
-        TextBlock countText, selText; ToggleButton selectBtn; Border storagePanel; FrameworkElement selectBar; ComboBox gameBox; TextBox searchBox; Button delSel;
+        TextBlock countText, selText; ToggleButton selectBtn; Border storagePanel; FrameworkElement selectBar; ComboBox gameBox; Button sortBtn; TextBox searchBox; Button delSel, favSel, reelSel;
+        // v1.18: the rows on screen (for the keyboard) and the clip that keeps the keyboard focus when the list is rebuilt
+        readonly List<Tuple<Border, FileInfo>> rowsShown = new List<Tuple<Border, FileInfo>>(); string keyFile;
+        // the name a clip shows: your title, the name you gave the file, or the game
+        string ShownName(FileInfo fi)
+        {
+            var t = TitleOf(fi); if (t != null) return t;
+            var name = Path.GetFileNameWithoutExtension(fi.Name); var game = fi.Directory.Name;
+            return Regex.IsMatch(name, @"^" + Regex.Escape(game) + @" \d{4}-\d\d-\d\d \d\d-\d\d-\d\d$") ? game : name;
+        }
         void FillClips()
         {
-            clipsList.Children.Clear(); WriteStatus(true);
+            clipsList.Children.Clear(); rowsShown.Clear(); WriteStatus(true);
             var root = S.ClipsFolder; var all = ClipIndex.All(root);
             FillGameBox(all, root);
-            var hits = ClipIndex.Apply(all, root, filter, TitleOf, S.IsFavorite, DateTime.Now);
+            var hits = ClipIndex.Sort(ClipIndex.Apply(all, root, filter, TitleOf, S.IsFavorite, DateTime.Now), S.LibrarySort, f => f.LastWriteTime, f => f.Length, DurationOf, ShownName);   // v1.18: your sort order
             var have = new HashSet<string>(all.Select(c => c.FullName), StringComparer.OrdinalIgnoreCase);
             selected.RemoveWhere(f => !have.Contains(f));   // gone (deleted, renamed)
             shown = hits.Take(showCount).ToList();
@@ -905,11 +962,23 @@ namespace HallowClips
                 clipsList.Children.Add(none); return;
             }
             var discordTip = "Copy for Discord - a smaller copy under " + ClipIndex.DiscordMB(S.DiscordMB) + " MB, ready to paste (other sizes in the ... menu)";
-            int idx = -1;
+            int idx = -1; string lastDay = null; bool byDay = ClipIndex.ByDay(S.LibrarySort); var now = DateTime.Now;
             foreach (var f in shown)
             {
+                // v1.18: a day header (Today, Yesterday, Monday, ...) when the list is in time order
+                if (byDay)
+                {
+                    var day = ClipIndex.DayLabel(f.LastWriteTime, now, null);
+                    if (day != lastDay) clipsList.Children.Add(new TextBlock { Text = day.ToUpper(System.Globalization.CultureInfo.CurrentCulture), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("Muted"), Margin = new Thickness(10, lastDay == null ? 2 : 14, 0, 6) });
+                    lastDay = day;
+                }
                 // v1.17: a quiet row - no card or line; under the mouse (or keyboard) it gets a soft background and shows its buttons
                 var fi = f; idx++; var row = new Border { Background = Brushes.Transparent, CornerRadius = new CornerRadius(10), Padding = new Thickness(8, 8, 10, 8), Margin = new Thickness(0, 0, 0, 4) };
+                // v1.18: a row takes the keyboard focus (arrow keys, Enter, F, E, D, F2, Del - see OnListKey)
+                row.Focusable = true; row.FocusVisualStyle = null; row.Tag = fi.FullName; rowsShown.Add(Tuple.Create(row, fi));
+                row.MouseLeftButtonDown += (s, e) => { if (!e.Handled) row.Focus(); };
+                row.GotKeyboardFocus += (s, e) => { keyFile = fi.FullName; row.BringIntoView(); };
+                bool damaged = DamagedOf(fi);
                 var dp = new DockPanel();
                 var btns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                 CheckBox cb = null; ContextMenu cm = null; bool hotForSnap = Snap.On && idx == snapHot;
@@ -931,7 +1000,9 @@ namespace HallowClips
                     row.MouseLeftButtonUp += (s, e) => { var src = e.OriginalSource as DependencyObject; if (src != null && FindParent<ButtonBase>(src) == null) { cb.IsChecked = cb.IsChecked != true; mark(); } };   // a click on the row (not a button) ticks it
                 }
                 var thumb = new Border { Width = 128, Height = 72, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 14, 0), Background = B("#2E2639") };
-                DockPanel.SetDock(thumb, Dock.Left); dp.Children.Add(thumb); Thumb(fi.FullName, thumb);
+                DockPanel.SetDock(thumb, Dock.Left); dp.Children.Add(thumb);
+                if (damaged) { var di = Icons.Make("film", 22, (Brush)FindResource("Muted")); di.Opacity = 0.6; di.HorizontalAlignment = HorizontalAlignment.Center; di.VerticalAlignment = VerticalAlignment.Center; thumb.Child = di; }   // v1.18: no picture to show
+                else Thumb(fi.FullName, thumb);
                 Func<string, string, Button> ib = (label, tip) => new Button { Content = label, Tag = "icon", Width = 32, Height = 30, Padding = new Thickness(0), Style = (Style)FindResource("Ghost"), Margin = new Thickness(2, 0, 0, 0), ToolTip = tip };
                 var play = new Button { Content = "Play", Style = (Style)FindResource("Ghost"), Margin = new Thickness(4, 0, 0, 0) };
                 play.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(fi.FullName) { UseShellExecute = true }); } catch { } };
@@ -943,11 +1014,7 @@ namespace HallowClips
                 var discord = ib("Copy for Discord", discordTip); discord.Click += (s, e) => CopyForDiscord(fi.FullName, S.DiscordMB);
                 var ren = ib("Rename", "Rename"); ren.Click += (s, e) => RenameClip(fi.FullName);
                 var del = ib("Delete", "Move to the Recycle Bin");
-                del.Click += (s, e) =>
-                {
-                    try { ClipIndex.ToRecycleBin(fi.FullName); S.SetFavorite(fi.FullName, false); S.Save(); Status(fi.Name + " is in the Recycle Bin."); FillClips(); if (showStorage) FillStorage(); }
-                    catch (Exception ex) { Status("Couldn't delete it: " + ex.Message); }
-                };
+                del.Click += (s, e) => RecycleOne(fi);
                 // v1.7: title, thumbnail, GIF and phone exports
                 var more = ib("More", "Title, thumbnail, GIF, phone version, other Discord sizes, show in folder");
                 cm = new ContextMenu(); cm.Closed += (s, e) => look();
@@ -960,6 +1027,7 @@ namespace HallowClips
                 more.ContextMenu = cm; more.Click += (s, e) => { cm.PlacementTarget = more; cm.Placement = PlacementMode.Bottom; cm.IsOpen = true; };
                 foreach (var b in new[] { play, star, trim, discord, ren, more, del }) btns.Children.Add(b);
                 if (busy.Contains(fi.FullName)) foreach (var b in new[] { trim, discord, ren, more, del }) b.IsEnabled = false;
+                if (damaged) { trim.IsEnabled = false; discord.IsEnabled = false; ToolTipService.SetShowOnDisabled(trim, true); trim.ToolTip = discord.ToolTip = "This clip is damaged - its save was cut short, so it can't be edited or shared"; }   // v1.18
                 DockPanel.SetDock(btns, Dock.Right); dp.Children.Add(btns); look();
                 var t = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                 var name = Path.GetFileNameWithoutExtension(fi.Name); var game = fi.Directory.Name;
@@ -971,6 +1039,7 @@ namespace HallowClips
                 t.Children.Add(nameRow);
                 if (title != null) own = true;
                 var len = DurationOf(fi);
+                if (damaged) t.Children.Add(new TextBlock { Text = "Damaged - the save was cut short, so it won't play", Foreground = B("#FFB060"), FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 3, 0, 0), ToolTip = "A crash, power cut or full disk stopped this save before it finished. Move it to the Recycle Bin with the bin button (or Del) - clips saved after it are fine." });   // v1.18
                 t.Children.Add(new TextBlock { Text = (own ? game + "   \u00B7   " : "") + fi.LastWriteTime.ToString("ddd d MMM, HH:mm") + "   \u00B7   " + (len > 0 ? TrimWindow.Clock(len).Split('.')[0] + "   \u00B7   " : "") + (fi.Length / 1048576.0).ToString("0.0") + " MB", Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 3, 0, 0) });
                 dp.Children.Add(t); row.Child = dp; clipsList.Children.Add(row);
             }
@@ -979,6 +1048,66 @@ namespace HallowClips
                 var moreBtn = new Button { Content = "Show more (" + (hits.Count - shown.Count) + " more)", Style = (Style)FindResource("Ghost"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 8) };
                 moreBtn.Click += (s, e) => { showCount += PageSize * 2; FillClips(); }; clipsList.Children.Add(moreBtn);
             }
+            // v1.18: the keyboard stays on the same clip (or the one that took its place) after the list is rebuilt
+            if (keyFile != null && !Snap.On && IsVisible && clipsPage != null && clipsPage.Visibility == Visibility.Visible && (Keyboard.FocusedElement == null || Keyboard.FocusedElement == this || !(Keyboard.FocusedElement is TextBox)))
+            {
+                var back = rowsShown.FirstOrDefault(r => string.Equals(r.Item2.FullName, keyFile, StringComparison.OrdinalIgnoreCase));
+                if (back == null && keyIndex >= 0 && rowsShown.Count > 0) back = rowsShown[Math.Min(keyIndex, rowsShown.Count - 1)];
+                if (back != null && keyWanted) { var b0 = back.Item1; Dispatcher.BeginInvoke(new Action(() => b0.Focus()), DispatcherPriority.Input); }
+            }
+            keyWanted = false;
+        }
+        int keyIndex = -1; bool keyWanted;   // v1.18: where the keyboard was, and whether a key asked for the rebuild
+
+        // ---- v1.18: one clip to the Recycle Bin (the bin button or Del)
+        void RecycleOne(FileInfo fi)
+        {
+            if (busy.Contains(fi.FullName)) return;
+            try { ClipIndex.ToRecycleBin(fi.FullName); S.SetFavorite(fi.FullName, false); S.Save(); try { var tj = ThumbPath(fi.FullName); if (File.Exists(tj)) File.Delete(tj); } catch { } Status(fi.Name + " is in the Recycle Bin - restore it from there if you change your mind."); FillClips(); if (showStorage) FillStorage(); }
+            catch (Exception ex) { Status("Couldn't delete it: " + ex.Message); }
+        }
+        // ---- v1.18: keys in the clip list (only while the Clips tab shows and you're not typing)
+        void OnListKey(object sender, KeyEventArgs e)
+        {
+            if (Snap.On || showSettings || clipsPage == null || clipsPage.Visibility != Visibility.Visible) return;
+            var key = e.Key == Key.System ? e.SystemKey : e.Key; var mods = Keyboard.Modifiers;
+            bool ctrl = (mods & ModifierKeys.Control) != 0, shift = (mods & ModifierKeys.Shift) != 0, alt = (mods & ModifierKeys.Alt) != 0;
+            var act = ClipIndex.KeyAction(key.ToString(), ctrl, shift, alt, selecting);
+            if (act == null) return;
+            var fe = Keyboard.FocusedElement as DependencyObject;
+            if (fe is TextBox)
+            {
+                if (act == "search") { e.Handled = true; return; }
+                if (act == "next" && rowsShown.Count > 0) { rowsShown[0].Item1.Focus(); e.Handled = true; }   // from the search box down into the list
+                return;   // typing: letters, Del, Space and Enter stay in the box
+            }
+            if (fe != null && (FindParent<ComboBox>(fe) != null || FindParent<MenuItem>(fe) != null)) return;
+            if (act == "search") { if (searchBox != null) { searchBox.Focus(); searchBox.SelectAll(); } e.Handled = true; return; }
+            if (act == "selectall") { foreach (var f in ClipIndex.Apply(ClipIndex.All(S.ClipsFolder), S.ClipsFolder, filter, TitleOf, S.IsFavorite, DateTime.Now)) selected.Add(f.FullName); keyWanted = true; FillClips(); e.Handled = true; return; }
+            if (act == "endselect") { selecting = false; selected.Clear(); if (selectBtn != null) selectBtn.IsChecked = false; keyWanted = true; FillClips(); e.Handled = true; return; }
+            int at = rowsShown.FindIndex(r => r.Item1.IsKeyboardFocusWithin);
+            if (act == "next" || act == "prev" || act == "first" || act == "last")
+            {
+                if (rowsShown.Count == 0) return;
+                int to = act == "first" ? 0 : act == "last" ? rowsShown.Count - 1 : at < 0 ? 0 : Math.Max(0, Math.Min(rowsShown.Count - 1, at + (act == "next" ? 1 : -1)));
+                rowsShown[to].Item1.Focus(); e.Handled = true; return;
+            }
+            if (at < 0) return;
+            var row = rowsShown[at].Item1; var fi = rowsShown[at].Item2;
+            bool onRow = Keyboard.FocusedElement == row;   // Enter / Space on a focused button stay that button's
+            keyIndex = at; keyFile = fi.FullName;
+            switch (act)
+            {
+                case "play": if (!onRow) return; try { Process.Start(new ProcessStartInfo(fi.FullName) { UseShellExecute = true }); } catch { } break;
+                case "tick": if (!onRow) return; if (selected.Contains(fi.FullName)) selected.Remove(fi.FullName); else selected.Add(fi.FullName); keyWanted = true; FillClips(); break;
+                case "favorite": S.SetFavorite(fi.FullName, !S.IsFavorite(fi.FullName)); S.Save(); Status(S.IsFavorite(fi.FullName) ? "Marked as a favourite." : "No longer a favourite."); keyWanted = true; FillClips(); break;
+                case "edit": if (!DamagedOf(fi)) TrimClip(fi.FullName); break;
+                case "discord": if (!DamagedOf(fi)) CopyForDiscord(fi.FullName, S.DiscordMB); break;
+                case "rename": RenameClip(fi.FullName); break;
+                case "delete": keyFile = null; keyWanted = true; RecycleOne(fi); break;
+                default: return;
+            }
+            e.Handled = true;
         }
         static T FindParent<T>(DependencyObject d) where T : DependencyObject
         {
@@ -1049,9 +1178,31 @@ namespace HallowClips
             var none = new Button { Content = "Clear", Style = (Style)FindResource("Ghost"), Margin = new Thickness(4, 0, 0, 0), ToolTip = "Untick everything" }; none.Click += (s, e) => { selected.Clear(); FillClips(); };
             var allShown = new Button { Content = "Select all shown", Style = (Style)FindResource("Ghost"), Margin = new Thickness(4, 0, 0, 0), ToolTip = "Every clip that matches the search and filters" };
             allShown.Click += (s, e) => { foreach (var f in ClipIndex.Apply(ClipIndex.All(S.ClipsFolder), S.ClipsFolder, filter, TitleOf, S.IsFavorite, DateTime.Now)) selected.Add(f.FullName); FillClips(); };
-            foreach (var x in new[] { delSel, none, allShown }) { DockPanel.SetDock(x, Dock.Right); d.Children.Add(x); }
-            selText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold };
-            d.Children.Add(selText); b.Child = d; return b;
+            // v1.18: more than the Recycle Bin for the clips you picked - star them all, or join them into a highlight reel
+            favSel = new Button { Content = "Favourite", Style = (Style)FindResource("Ghost"), Margin = new Thickness(4, 0, 0, 0), ToolTip = "Mark the picked clips as favourites (if they all are already: unmark them)" };
+            favSel.Click += (s, e) =>
+            {
+                var picks = selected.Where(File.Exists).ToList(); if (picks.Count == 0) return;
+                bool on = !picks.All(S.IsFavorite); foreach (var p in picks) S.SetFavorite(p, on); S.Save();
+                Status(picks.Count + " clip" + (picks.Count == 1 ? "" : "s") + (on ? " marked as favourites." : " no longer favourites.")); FillClips();
+            };
+            reelSel = new Button { Content = "Highlight reel", Style = (Style)FindResource("Ghost"), Margin = new Thickness(4, 0, 0, 0), ToolTip = "Join the picked clips into one video (you can still change the order)" };
+            reelSel.Click += (s, e) => MakeReel(selected.ToList());
+            // v1.18: five buttons now - in a narrow window the count goes on its own line above them
+            selText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 8, 0) };
+            var acts = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            foreach (var x in new[] { allShown, none, favSel, reelSel, delSel }) acts.Children.Add(x);
+            d.LastChildFill = false; d.Children.Add(selText); DockPanel.SetDock(acts, Dock.Right); d.Children.Add(acts);
+            fitSelectBar = () =>
+            {
+                if (d.ActualWidth <= 0) return;
+                var inf = new Size(double.PositiveInfinity, double.PositiveInfinity); selText.Measure(inf); acts.Measure(inf);
+                bool narrow = selText.DesiredSize.Width + acts.DesiredSize.Width > d.ActualWidth;
+                if ((DockPanel.GetDock(selText) == Dock.Top) == narrow) return;
+                DockPanel.SetDock(selText, narrow ? Dock.Top : Dock.Left); selText.Margin = new Thickness(0, narrow ? 4 : 0, 8, narrow ? 4 : 0);
+            };
+            d.SizeChanged += (s, e) => fitSelectBar();
+            b.Child = d; return b;
         }
         void UpdateSelectBar()
         {
@@ -1060,7 +1211,11 @@ namespace HallowClips
             long bytes = 0; foreach (var f in selected) try { bytes += new FileInfo(f).Length; } catch { }
             selText.Text = selected.Count == 0 ? "Tick clips (or click a row) to pick them" : selected.Count + " clip" + (selected.Count == 1 ? "" : "s") + " picked   \u00B7   " + ClipIndex.Size(bytes);
             delSel.IsEnabled = selected.Count > 0;
+            if (favSel != null) { favSel.IsEnabled = selected.Count > 0; favSel.Content = selected.Count > 0 && selected.All(S.IsFavorite) ? "Unfavourite" : "Favourite"; }   // v1.18
+            if (reelSel != null) reelSel.IsEnabled = selected.Count(f => File.Exists(f) && !DamagedOf(new FileInfo(f))) >= 2;
+            if (fitSelectBar != null) fitSelectBar();
         }
+        Action fitSelectBar;
         void DeleteSelected()
         {
             var files = selected.Where(File.Exists).Where(f => !busy.Contains(f)).OrderByDescending(File.GetLastWriteTime).ToList();
@@ -1543,12 +1698,17 @@ namespace HallowClips
             }, r => Status(r.StartsWith("!") ? r.Substring(1) : "Saved " + Path.GetFileName(r) + " (" + (new FileInfo(r).Length / 1048576.0).ToString("0.0") + " MB)."));
         }
         bool reeling;
-        void MakeReel()
+        void MakeReel() { MakeReel(null); }
+        // v1.18: picks = the clips ticked with Select (all ticked in the reel window); damaged clips are never offered
+        void MakeReel(List<string> picks)
         {
             var ff = S.Ffmpeg; if (ff == null) { Status("Set up the video engine first (Settings). Details: FFmpeg isn't set up."); return; }
             if (reeling) { Status("A highlight reel is already being made."); return; }
-            var all = RecentClips(40); if (all.Count == 0) { Status("No clips yet."); return; }
-            var w = new ReelWindow(all, ReelName, DurationOf) { Owner = this }; w.ShowDialog(); if (!w.Ok) return;
+            var all = (picks != null ? picks.Where(File.Exists).Select(p => new FileInfo(p)).ToList() : RecentClips(40)).Where(f => !DamagedOf(f)).ToList();
+            if (all.Count == 0) { Status(picks != null ? "Pick at least two clips that play." : "No clips yet."); return; }
+            var w = new ReelWindow(all, ReelName, DurationOf) { Owner = this };
+            if (picks != null) for (int i = 0; i < all.Count; i++) w.Check(i);
+            w.ShowDialog(); if (!w.Ok) return;
             var clips = w.Picked; var fade = w.Crossfade; var title = w.TitleText; var folder = S.ClipsFolder; var q = S.Quality == "max" ? 18 : S.Quality == "medium" ? 28 : 23;
             reeling = true; Status("Making the highlight reel...");
             new Thread(() =>
@@ -1596,7 +1756,7 @@ namespace HallowClips
         }
 
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        static bool StartsWithWindows() { using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) return k != null && k.GetValue("HallowClips") != null; }
+        static bool StartsWithWindows() { if (Snap.On) return false; using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) return k != null && k.GetValue("HallowClips") != null; }
         static void SetStartWithWindows(bool on)
         {
             try { using (var k = Registry.CurrentUser.CreateSubKey(RunKey)) { if (on) k.SetValue("HallowClips", "\"" + Assembly.GetExecutingAssembly().Location + "\" --tray"); else k.DeleteValue("HallowClips", false); } } catch { }
@@ -1637,7 +1797,7 @@ namespace HallowClips
             Snap.Save(this, System.IO.Path.Combine(dir, "main-narrow.png"), MinWidth, MinHeight);
             Snap.Save(new WhatsNewWindow(WhatsNew.Notes.ToList()), System.IO.Path.Combine(dir, "whatsnew.png"), 560, 0);
             Snap.Save(new CrashNotice(System.IO.Path.Combine(Crash.Dir, "2026-11-19 20-00-00.txt")), System.IO.Path.Combine(dir, "crash.png"), 520, 0);
-            var clip = RecentClips(1).FirstOrDefault();
+            var clip = RecentClips(10).FirstOrDefault(f => !DamagedOf(f));   // v1.18: a clip that plays
             if (clip != null)
             {
                 Snap.Save(new RenameWindow(clip.FullName), System.IO.Path.Combine(dir, "rename.png"), 480, 0);
@@ -1681,6 +1841,22 @@ namespace HallowClips
                 Content = Build(); UpdateState(); FillClips();
                 Snap.Save(this, System.IO.Path.Combine(dir, "library-search.png"), 820, 760);
                 filter.Query = ""; filter.Range = "all";
+                // v1.18: sorted by size (no day headers), Select with the new Favourite / Highlight reel, and a nearly full disk
+                var sortWas = S.LibrarySort; S.LibrarySort = "big"; snapHot = -1;
+                Content = Build(); UpdateState(); FillClips();
+                Snap.Save(this, System.IO.Path.Combine(dir, "library-sorted.png"), 820, 900);
+                Snap.Save(this, System.IO.Path.Combine(dir, "library-sorted-narrow.png"), MinWidth, MinHeight);
+                S.LibrarySort = sortWas; selecting = true; foreach (var p in picks) selected.Add(p);
+                Content = Build(); UpdateState(); FillClips();
+                Snap.Save(this, System.IO.Path.Combine(dir, "library-select-narrow.png"), MinWidth, MinHeight);
+                selecting = false; selected.Clear();
+                var freeWas = Environment.GetEnvironmentVariable("HALLOWCLIPS_TEST_FREEBYTES");
+                Environment.SetEnvironmentVariable("HALLOWCLIPS_TEST_FREEBYTES", "800000000");
+                Content = Build(); UpdateState(); FillClips();
+                Snap.Save(this, System.IO.Path.Combine(dir, "lowspace.png"), 820, 700);
+                Snap.Save(this, System.IO.Path.Combine(dir, "lowspace-narrow.png"), MinWidth, MinHeight);
+                Environment.SetEnvironmentVariable("HALLOWCLIPS_TEST_FREEBYTES", freeWas);
+                Content = Build(); UpdateState(); FillClips();
                 Snap.Save(new ConfirmDeleteWindow(RecentClips(12), f => TitleOf(f) ?? Path.GetFileNameWithoutExtension(f.Name), S.IsFavorite), System.IO.Path.Combine(dir, "confirm-delete.png"), 520, 0);
             }
         }

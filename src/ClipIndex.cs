@@ -8,7 +8,7 @@ using System.Linq;
 
 namespace HallowClips
 {
-    public static class ClipIndex
+    public static partial class ClipIndex
     {
         // every clip (MP4) in the clips folder, newest first
         public static List<FileInfo> All(string root)

@@ -1,4 +1,6 @@
 ﻿# Builds HallowClips.exe with the C# compiler that ships with Windows (.NET Framework 4.8) - nothing to install.
+#   .\build.ps1 -Tests   also tests\ClipsTests.exe (v1.18: made-up clips in a temp folder - never the screen, the graphics card, sound devices or games)
+param([switch]$Tests)
 $ErrorActionPreference = 'Stop'
 $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 $wpf = "$fw\WPF"
@@ -11,3 +13,10 @@ $args = @('/nologo', '/target:winexe', '/optimize+', "/out:$out", "/win32icon:$s
 & "$fw\csc.exe" @args
 if ($LASTEXITCODE -ne 0) { throw "Build failed" }
 "Built $out ($([math]::Round((Get-Item $out).Length / 1KB)) KB)"
+if ($Tests) {
+    $t = Join-Path $PSScriptRoot 'tests\ClipsTests.exe'
+    $targs = @($args | ForEach-Object { if ($_ -eq '/target:winexe') { '/target:exe' } elseif ($_ -eq "/out:$out") { "/out:$t" } else { $_ } }) + @('/main:HallowClips.Tests.Run') + @(Get-ChildItem (Join-Path $PSScriptRoot 'tests') -Filter *.cs | ForEach-Object FullName)
+    & "$fw\csc.exe" @targs
+    if ($LASTEXITCODE -ne 0) { throw "Test build failed" }
+    "Built $t"
+}

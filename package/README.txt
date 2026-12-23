@@ -7,6 +7,14 @@ HOW TO INSTALL
 4. The first time, click "Set up the video engine" - it downloads the free FFmpeg recorder (about 171 MB) from GitHub
    and checks it before use.
 
+WHAT'S NEW IN 1.18
+- Sort your clips: newest, oldest, biggest, longest or by name (the button next to the clip count), with Today / Yesterday
+  headers.
+- Keys in the clip list: arrows move, Enter plays, F favourite, E edit, D copy for Discord, F2 rename, Del to the
+  Recycle Bin, Ctrl+F search.
+- Select can star the picked clips or join them into a highlight reel.
+- A warning when the clips drive is nearly full; clips whose save was cut short (a crash or power cut) are marked damaged.
+
 WHAT'S NEW IN 1.17.2
 - Update prompts show the full version number (e.g. v1.4.1).
 

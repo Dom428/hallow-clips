@@ -22,6 +22,7 @@
 | **1.15** | Light mode readability fixes: white slider knobs with an accent ring and an accent track, the Hallow family accent fill / text rule (same as Toolkit 5.16), text amber for warnings, open windows re-theme live; dark unchanged |
 | **1.16** | Auto highlights from the game's own sound (never the game itself): a kill sound taught once from a clip (Teach the kill sound: strip, click, Listen, where else it's heard), Loud moments as a guess; a marker (named chapter) or a clip saved by itself (close hits share one, at most 20 an hour), Sensitivity. Keep clips 30 / 90 / 365 days to the Recycle Bin (never favourites). status.json lastSave / replaySaved / highlights, pipe mark and highlights, Auto highlights in the Hallow icon menu |
 | **1.17** | A cleaner, calmer look matching Hallow Hub 2.28: top bar with Clips / Settings text tabs, one accent button, grouped settings with quiet pills, card-less clip rows with buttons on hover, ghost buttons, slim scroll bars and status bar; light and dark |
+| **1.18** | Library: sort (newest, oldest, biggest, longest, name - remembered) with Today / Yesterday / weekday headers; keys in the clip list (arrows, Enter, F, E, D, F2, Del, Ctrl+F; Space / Ctrl+A / Esc in Select); Select can favourite the picked clips or make a highlight reel of them; low disk space warning (status card, after a save, status.json `library.space`); clips whose save was cut short marked Damaged (MP4 box check, never in reels); status.json `library` and `clips[].damaged`; tests\ClipsTests.exe (`build.ps1 -Tests`) |
 
 ## Next
 ### Gaps vs ShadowPlay / Medal
@@ -45,6 +46,11 @@ What NVIDIA ShadowPlay (NVIDIA app), Medal.tv, Outplayed and OBS's replay buffer
 - Live streaming (OBS, ShadowPlay) - **not planned**: a different kind of app
 - In-game overlay with performance stats (ShadowPlay Alt+Z) - **covered** by Hallow Overlay
 - Light mode (NVIDIA app, Medal and Outplayed follow Windows) - **buildable**: the Hallow family switch in Hallow Toolkit, or Look in Settings (1.14); readability fixes (1.15)
+- Sort the library and group it by day (NVIDIA app gallery, Medal library) - **buildable** (1.18)
+- Keyboard use of the library (Medal, OBS has none) - **buildable** (1.18)
+- Bulk actions on picked clips beyond delete: favourite, make a montage (Medal) - **buildable** (1.18)
+- Warn before the disk fills (ShadowPlay stops silently; OBS warns) - **buildable** (1.18); damaged clips after a crash shown as such (1.18). Repairing them isn't possible without the missing index
+- Undo for the bin button inside Clips - **not now**: Windows' Recycle Bin restore needs the shell's own verbs, which the tests can't stand in for; Restore from the Recycle Bin works
 ## Later
 - Favourites copied to a NAS / Jellyfin folder by themselves - behind a setting, private (home network) addresses only, Windows' own SMB credentials, never a permanent delete: the same rules as Hallow Torrents' NAS copy
 - Auto clips from game events - only a few games (CS2, Dota 2) expose them, and none of the games played here do
