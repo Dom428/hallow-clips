@@ -152,7 +152,7 @@ namespace HallowClips
         }
         CheckBox Section(string title, string tip, FrameworkElement body, StackPanel sp)
         {
-            var c = new CheckBox { Content = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap }, Style = (Style)FindResource("Switch"), Margin = new Thickness(0, 10, 0, 0), ToolTip = tip };
+            var c = new SwitchBox { Content = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap }, Style = (Style)FindResource("Switch"), Margin = new Thickness(0, 10, 0, 0), ToolTip = tip };
             body.Margin = new Thickness(46, 0, 0, 0); body.Visibility = Visibility.Collapsed;
             sp.Children.Add(c); sp.Children.Add(body); return c;
         }

@@ -13,6 +13,7 @@ namespace HallowClips
     {
         // Newest first. One or two short lines per version.
         public static readonly Tuple<string, string[]>[] Notes = {
+            Tuple.Create("1.19", new[] { "Switches, tabs and option buttons work for screen readers and other accessibility tools: flipping one saves the setting or opens the page, just like a click" }),
             Tuple.Create("1.18", new[] { "Sort your clips: newest, oldest, biggest, longest or by name (remembered), with Today / Yesterday / day headers", "Keys in the clip list: arrows move, Enter plays, F favourite, E edit, D copy for Discord, F2 rename, Del to the Recycle Bin, Ctrl+F search", "Select can now star the picked clips or join them into a highlight reel", "A warning when the clips drive is nearly full, and clips whose save was cut short (a crash or power cut) are marked as damaged" }),
             Tuple.Create("1.17.2", new[] { "Update prompts show the full version number (e.g. v1.4.1)" }),
             Tuple.Create("1.17.1", new[] { "Cleaner wording: Hallow's own names on everyday screens; the parts that power it are listed under Settings > About" }),

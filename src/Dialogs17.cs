@@ -52,7 +52,7 @@ namespace HallowClips
             var wp = new WrapPanel();
             foreach (var o in opts)
             {
-                var key = o.Item1; var c = new ToggleButton { Content = o.Item2, Style = (Style)FindResource("Pill"), Margin = new Thickness(0, 2, 2, 2), IsChecked = key == selected };   // v1.17: quiet pills
+                var key = o.Item1; var c = new SwitchToggle { Content = o.Item2, Style = (Style)FindResource("Pill"), Margin = new Thickness(0, 2, 2, 2), IsChecked = key == selected };   // v1.17: quiet pills
                 c.Click += (s, e) => { foreach (ToggleButton x in wp.Children) x.IsChecked = x == c; pick(key); };
                 wp.Children.Add(c);
             }
@@ -173,11 +173,11 @@ namespace HallowClips
             var sp = new StackPanel { Margin = new Thickness(26, 20, 26, 20) };
             sp.Children.Add(Heading("Highlight reel"));
             sp.Children.Add(new TextBlock { Text = "Tick the clips to join and put them in order with the arrows. Saved in the Highlights folder.", Foreground = (Brush)FindResource("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
-            foreach (var f in clips.OrderBy(f => f.LastWriteTime)) rows.Add(Tuple.Create(f, new CheckBox { IsChecked = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }));
+            foreach (var f in clips.OrderBy(f => f.LastWriteTime)) rows.Add(Tuple.Create(f, (CheckBox)new SwitchBox { IsChecked = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }));
             foreach (var r in rows) r.Item2.Click += (s, e) => Sum();
             Fill();
             sp.Children.Add(new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 6, 10, 6), Child = new ScrollViewer { Content = list, MaxHeight = 330, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
-            var fade = new CheckBox { Content = new TextBlock { Text = "Crossfade between clips (half a second - the reel is re-encoded)", TextWrapping = TextWrapping.Wrap }, Style = (Style)FindResource("Switch"), Margin = new Thickness(0, 12, 0, 0) };
+            var fade = new SwitchBox { Content = new TextBlock { Text = "Crossfade between clips (half a second - the reel is re-encoded)", TextWrapping = TextWrapping.Wrap }, Style = (Style)FindResource("Switch"), Margin = new Thickness(0, 12, 0, 0) };
             fade.Click += (s, e) => { Crossfade = fade.IsChecked == true; Sum(); };
             sp.Children.Add(fade);
             var tb = new TextBox { Style = (Style)FindResource("Field") };

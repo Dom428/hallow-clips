@@ -28,14 +28,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Clips")]
 [assembly: AssemblyProduct("Hallow Clips")]
 [assembly: AssemblyDescription("Instant replay: save the last moments of your game")]
-[assembly: AssemblyVersion("1.18.0.0")]
-[assembly: AssemblyFileVersion("1.18.0.0")]
+[assembly: AssemblyVersion("1.19.0.0")]
+[assembly: AssemblyFileVersion("1.19.0.0")]
 
 namespace HallowClips
 {
     public static class Program
     {
-        public const string Version = "1.18";
+        public const string Version = "1.19";
         // tests: no pop-ups, no tray icon, no balloons, no update check (they go to logs in the test data folder)
         public static bool Quiet { get { return Environment.GetEnvironmentVariable("HALLOWCLIPS_TEST_QUIET") == "1"; } }
         [STAThread]
@@ -576,8 +576,8 @@ namespace HallowClips
             DockPanel.SetDock(hb, Dock.Right); head.Children.Add(hb);
             // v1.10: the settings fold away (there are many now) - v1.17: they're a tab, so the clips get the whole window
             var tabs = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(18, 0, 0, 0) };
-            clipsTab = new ToggleButton { Content = "CLIPS", Style = (Style)FindResource("Tab"), ToolTip = "Your clips" };
-            settingsTab = new ToggleButton { Content = "SETTINGS", Style = (Style)FindResource("Tab"), ToolTip = "Recording, sound, Discord, highlights and the app" };
+            clipsTab = new SwitchToggle { Content = "CLIPS", Style = (Style)FindResource("Tab"), ToolTip = "Your clips" };
+            settingsTab = new SwitchToggle { Content = "SETTINGS", Style = (Style)FindResource("Tab"), ToolTip = "Recording, sound, Discord, highlights and the app" };
             clipsTab.Click += (s, e) => ShowPage(false); settingsTab.Click += (s, e) => ShowPage(true);
             tabs.Children.Add(clipsTab); tabs.Children.Add(settingsTab); head.Children.Add(tabs);
             outer.Children.Add(head);
@@ -633,7 +633,7 @@ namespace HallowClips
                 var wp = new WrapPanel();
                 foreach (var o in opts)
                 {
-                    var key = o.Item1; var c = new ToggleButton { Content = o.Item2, Style = (Style)FindResource("Pill"), Margin = new Thickness(0, 2, 4, 2), IsChecked = get() == key };
+                    var key = o.Item1; var c = new SwitchToggle { Content = o.Item2, Style = (Style)FindResource("Pill"), Margin = new Thickness(0, 2, 4, 2), IsChecked = get() == key };
                     c.Click += (s, e) => { setv(key); S.Save(); foreach (ToggleButton x in wp.Children) x.IsChecked = x == c; if (restart) Restart(); };
                     wp.Children.Add(c);
                 }
@@ -642,7 +642,7 @@ namespace HallowClips
             chips = (label, opts, get, setv) => chipRow(label, opts, get, setv, true);
             Func<Panel, string, bool, Action<bool>, CheckBox> sw = (to, text, on, setv) =>
             {
-                var c = new CheckBox { Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, IsChecked = on, Style = (Style)FindResource("Switch") };
+                var c = new SwitchBox { Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, IsChecked = on, Style = (Style)FindResource("Switch") };
                 c.Click += (s, e) => { setv(c.IsChecked == true); S.Save(); Restart(); }; to.Children.Add(c); return c;
             };
             // recording
@@ -696,7 +696,7 @@ namespace HallowClips
             {
                 var grp = g; bool isGame = g.Item2.Length == 0;
                 var on = isGame ? S.PerAppSound && S.GameTrack : S.PerAppSound && g.Item2.Any(x => (S.AppTracks ?? new List<string>()).Contains(x, StringComparer.OrdinalIgnoreCase));
-                var c = new ToggleButton { Content = g.Item1, Style = (Style)FindResource("Pill"), Margin = new Thickness(0, 2, 4, 2), IsChecked = on && supported, IsEnabled = supported };
+                var c = new SwitchToggle { Content = g.Item1, Style = (Style)FindResource("Pill"), Margin = new Thickness(0, 2, 4, 2), IsChecked = on && supported, IsEnabled = supported };
                 c.Click += (s, e) =>
                 {
                     if (S.AppTracks == null) S.AppTracks = new List<string>();
@@ -773,9 +773,9 @@ namespace HallowClips
             sw(gApp, "Keep running in the tray when I close this window", S.TrayOnClose, v => S.TrayOnClose = v);
             sw(gApp, "Start with Windows (in the tray)", StartsWithWindows(), v => SetStartWithWindows(v));
             // v1.5: one tray icon for the whole Hallow family - Hallow Hub hosts it when it runs
-            var hi = new CheckBox { Content = new TextBlock { Text = "Use the Hallow icon (when Hallow Hub runs, Clips is in its tray menu instead of having its own icon)", TextWrapping = TextWrapping.Wrap }, IsChecked = S.UseHallowIcon, Style = (Style)FindResource("Switch") };
+            var hi = new SwitchBox { Content = new TextBlock { Text = "Use the Hallow icon (when Hallow Hub runs, Clips is in its tray menu instead of having its own icon)", TextWrapping = TextWrapping.Wrap }, IsChecked = S.UseHallowIcon, Style = (Style)FindResource("Switch") };
             hi.Click += (s, e) => { S.UseHallowIcon = hi.IsChecked == true; S.Save(); CheckTrayHost(); }; gApp.Children.Add(hi);
-            var ha = new CheckBox { Content = new TextBlock { Text = "Use the Hallow accent (the colour you pick in Hallow Toolkit)", TextWrapping = TextWrapping.Wrap }, IsChecked = S.UseHallowAccent, Style = (Style)FindResource("Switch") };
+            var ha = new SwitchBox { Content = new TextBlock { Text = "Use the Hallow accent (the colour you pick in Hallow Toolkit)", TextWrapping = TextWrapping.Wrap }, IsChecked = S.UseHallowAccent, Style = (Style)FindResource("Switch") };
             ha.Click += (s, e) => { S.UseHallowAccent = ha.IsChecked == true; S.Save(); Dispatcher.BeginInvoke(new Action(ApplyAccent)); }; gApp.Children.Add(ha);
             // v1.14: light / dark - Follow Hallow uses the choice in Hallow Toolkit (Light, Dark or Same as Windows)
             var lookRow = chipRow("Look", new[] { Tuple.Create("follow", "Follow Hallow"), Tuple.Create("light", "Light"), Tuple.Create("dark", "Dark") },
@@ -805,9 +805,9 @@ namespace HallowClips
             var ch = new DockPanel { Margin = new Thickness(0, 0, 0, 10) }; DockPanel.SetDock(ch, Dock.Top);
             var hb2 = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             // v1.12: picking several clips (to move them to the Recycle Bin together), and storage per game
-            selectBtn = new ToggleButton { Content = "Select", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 4, 0), IsChecked = selecting, ToolTip = "Tick several clips to move them to the Recycle Bin together" };
+            selectBtn = new SwitchToggle { Content = "Select", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 4, 0), IsChecked = selecting, ToolTip = "Tick several clips to move them to the Recycle Bin together" };
             selectBtn.Click += (s, e) => { selecting = selectBtn.IsChecked == true; if (!selecting) selected.Clear(); FillClips(); };
-            var storeBtn = new ToggleButton { Content = "Storage", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 4, 0), IsChecked = showStorage, ToolTip = "How much space each game's clips use" };
+            var storeBtn = new SwitchToggle { Content = "Storage", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 4, 0), IsChecked = showStorage, ToolTip = "How much space each game's clips use" };
             storeBtn.Click += (s, e) => { showStorage = storeBtn.IsChecked == true; storagePanel.Visibility = showStorage ? Visibility.Visible : Visibility.Collapsed; if (showStorage) FillStorage(); };
             var reel = new Button { Content = "Highlight reel", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 4, 0), ToolTip = "Join several clips into one video" };
             reel.Click += (s, e) => MakeReel();
@@ -992,7 +992,7 @@ namespace HallowClips
                 row.MouseEnter += (s, e) => look(); row.MouseLeave += (s, e) => look(); row.IsKeyboardFocusWithinChanged += (s, e) => look();
                 if (selecting)
                 {
-                    cb = new CheckBox { IsChecked = selected.Contains(fi.FullName), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 12, 0), ToolTip = "Pick this clip" };
+                    cb = new SwitchBox { IsChecked = selected.Contains(fi.FullName), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 12, 0), ToolTip = "Pick this clip" };
                     Action mark = () => { if (cb.IsChecked == true) selected.Add(fi.FullName); else selected.Remove(fi.FullName); UpdateSelectBar(); look(); };
                     cb.Click += (s, e) => mark();
                     DockPanel.SetDock(cb, Dock.Left); dp.Children.Add(cb);
@@ -1143,11 +1143,11 @@ namespace HallowClips
             var names = new Dictionary<string, string> { { "all", "Any time" }, { "today", "Today" }, { "week", "7 days" }, { "month", "30 days" } };
             foreach (var r in ClipIndex.Ranges)
             {
-                var key = r; var c = new ToggleButton { Content = names[r], Style = (Style)FindResource("Pill"), Margin = new Thickness(0, 2, 2, 2), IsChecked = (filter.Range ?? "all") == r };
+                var key = r; var c = new SwitchToggle { Content = names[r], Style = (Style)FindResource("Pill"), Margin = new Thickness(0, 2, 2, 2), IsChecked = (filter.Range ?? "all") == r };
                 c.Click += (s, e) => { filter.Range = key; foreach (var x in wp.Children.OfType<ToggleButton>()) if (x.Tag as string != "fav") x.IsChecked = x == c; showCount = PageSize; FillClips(); };
                 wp.Children.Add(c);
             }
-            var favChip = new ToggleButton { Content = "Favourites", Tag = "fav", Style = (Style)FindResource("Pill"), Margin = new Thickness(6, 2, 0, 2), IsChecked = filter.FavoritesOnly, ToolTip = "Only your favourites" };
+            var favChip = new SwitchToggle { Content = "Favourites", Tag = "fav", Style = (Style)FindResource("Pill"), Margin = new Thickness(6, 2, 0, 2), IsChecked = filter.FavoritesOnly, ToolTip = "Only your favourites" };
             favChip.Click += (s, e) => { filter.FavoritesOnly = favChip.IsChecked == true; showCount = PageSize; FillClips(); };
             wp.Children.Add(favChip);
             bar.Children.Add(wp);
