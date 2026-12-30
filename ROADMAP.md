@@ -24,6 +24,7 @@
 | **1.17** | A cleaner, calmer look matching Hallow Hub 2.28: top bar with Clips / Settings text tabs, one accent button, grouped settings with quiet pills, card-less clip rows with buttons on hover, ghost buttons, slim scroll bars and status bar; light and dark |
 | **1.18** | Library: sort (newest, oldest, biggest, longest, name - remembered) with Today / Yesterday / weekday headers; keys in the clip list (arrows, Enter, F, E, D, F2, Del, Ctrl+F; Space / Ctrl+A / Esc in Select); Select can favourite the picked clips or make a highlight reel of them; low disk space warning (status card, after a save, status.json `library.space`); clips whose save was cut short marked Damaged (MP4 box check, never in reels); status.json `library` and `clips[].damaged`; tests\ClipsTests.exe (`build.ps1 -Tests`) |
 | **1.19** | Accessibility: `Switches.cs` - `SwitchBox`, `SwitchToggle` and `SwitchRadio` raise Click when a UI Automation client flips them (WPF's own only change `IsChecked`), used wherever Click saves or opens something |
+| **1.20** | The Graphite look: neutral black or clean white and rounder corners, a plain header with the open page's name; Clips and Settings are icons at the top right (two pages, so no page bar). No feature change |
 
 ## Next
 ### Gaps vs ShadowPlay / Medal

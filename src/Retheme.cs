@@ -20,7 +20,7 @@ namespace HallowClips
         // light colours that several dark ones share go back to the one code uses
         static readonly Dictionary<string, string> Prefer = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            { Look.LPanel, "#211B2A" }, { Look.LPanel2, "#2E2639" }, { "#A39CB2", "#5A5268" }, { Look.LRed, "#E0424C" }, { Look.LAmber, "#E0A030" },
+            { Look.LPanel, "#16191D" }, { Look.LPanel2, "#1F2329" }, { "#7D838E", "#4A505A" }, { Look.LRed, "#E0424C" }, { Look.LAmber, "#E0A030" },
         };
         // old colour (#RRGGBB) -> new colour, for everything Clips sets from code
         public static Dictionary<string, string> ColorMap(State from, State to)

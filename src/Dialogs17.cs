@@ -44,7 +44,7 @@ namespace HallowClips
                 }));
             }) { IsBackground = true }.Start();
         }
-        protected Border Pic(double w, double h) { return new Border { Width = w, Height = h, CornerRadius = new CornerRadius(8), Background = Pal.B("#2E2639") }; }
+        protected Border Pic(double w, double h) { return new Border { Width = w, Height = h, CornerRadius = new CornerRadius(12), Background = Pal.B("#1F2329") }; }
         protected FrameworkElement Chips(string label, IEnumerable<Tuple<string, string>> opts, string selected, Action<string> pick)
         {
             var row = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
@@ -176,7 +176,7 @@ namespace HallowClips
             foreach (var f in clips.OrderBy(f => f.LastWriteTime)) rows.Add(Tuple.Create(f, (CheckBox)new SwitchBox { IsChecked = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }));
             foreach (var r in rows) r.Item2.Click += (s, e) => Sum();
             Fill();
-            sp.Children.Add(new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 6, 10, 6), Child = new ScrollViewer { Content = list, MaxHeight = 330, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
+            sp.Children.Add(new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(10, 6, 10, 6), Child = new ScrollViewer { Content = list, MaxHeight = 330, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
             var fade = new SwitchBox { Content = new TextBlock { Text = "Crossfade between clips (half a second - the reel is re-encoded)", TextWrapping = TextWrapping.Wrap }, Style = (Style)FindResource("Switch"), Margin = new Thickness(0, 12, 0, 0) };
             fade.Click += (s, e) => { Crossfade = fade.IsChecked == true; Sum(); };
             sp.Children.Add(fade);

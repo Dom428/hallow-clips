@@ -61,18 +61,18 @@ namespace HallowClips
         public static SolidColorBrush FillBrush { get { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(FillHex)); b.Freeze(); return b; } }
         // Theme.xaml with the accent swapped in, and in light mode the light palette (v1.14). Tokens in Theme.xaml:
         // #F07821 = accent as a thin line / caret, #FFFFFE = the hover overlay (white on dark, black on light), #FFFFFD = slider knob hover,
-        // v1.15: #ECE8F3 = slider knob, #16121D = slider knob ring, #1A0E04 = text on an accent fill, <!--light:fader--> = the slider's
+        // v1.15: #ECEEF0 = slider knob, #0F1115 = slider knob ring, #1A0E04 = text on an accent fill, <!--light:fader--> = the slider's
         // filled part in light mode (the darkened accent; dark keeps WPF's own), <!--light:hover--> = hover overlay strength (fill x 0.9).
         public static string Themed(string xaml)
         {
             var light = Look.IsLight;
             if (light)   // v1.15: accent fills follow the family rule; knobs are white with an accent ring
                 xaml = xaml.Replace(Own, FillHex).Replace(OwnLight, FillHex).Replace("#1A0E04", FillTextHex)
-                    .Replace("#ECE8F3", Look.LPanel).Replace("#16121D", "#F07821").Replace("#FFFFFD", Look.LPanel2)
+                    .Replace("#ECEEF0", Look.LPanel).Replace("#0F1115", "#F07821").Replace("#FFFFFD", Look.LPanel2)
                     .Replace("<!--light:fader-->", "<Setter Property=\"Foreground\" Value=\"#F07821\"/>")
                     .Replace("Value=\"0.07\"/><!--light:hover-->", "Value=\"0.10\"/>");
             else
-                xaml = xaml.Replace(Own, Hex).Replace(OwnLight, LightHex).Replace("#ECE8F3", "#ECE8F4").Replace("#16121D", "#16121C").Replace("#FFFFFD", "#FFFFFF");
+                xaml = xaml.Replace(Own, Hex).Replace(OwnLight, LightHex).Replace("#ECEEF0", "#ECEEF1").Replace("#0F1115", "#0F1114").Replace("#FFFFFD", "#FFFFFF");
             xaml = xaml.Replace("#F07821", TextHex).Replace("#FFFFFE", light ? "#000000" : "#FFFFFF");
             return light ? Look.Swap(xaml, Pal.Map) : xaml;
         }
@@ -83,22 +83,22 @@ namespace HallowClips
     {
         public static readonly Dictionary<string, string> Map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            { "#16121C", Look.LBg },      // Bg
-            { "#1A1522", Look.LPanel },   // text field
-            { "#1C1724", Look.LPanel },   // "clip saved" pop-up
-            { "#211B2A", Look.LPanel },   // Panel
-            { "#241E2E", Look.LPanel },   // menus, tooltips, drop-downs
-            { "#2A2333", Look.LPanel2 },  // buttons
-            { "#2E2639", Look.LPanel2 },  // PanelHi, picture placeholders
-            { "#3A3248", Look.LBorder },  // Line, hover
-            { "#55496A", "#B4A8CC" },     // button hover border
-            { "#58566A", "#A39CB2" },     // switch off
-            { "#5A5268", "#A39CB2" },     // idle dot
-            { "#CDCAD6", "#FFFFFF" },     // switch knob
+            { "#0F1114", Look.LBg },      // Bg
+            { "#131518", Look.LPanel },   // text field
+            { "#121417", Look.LPanel },   // "clip saved" pop-up
+            { "#16191D", Look.LPanel },   // Panel
+            { "#1A1D22", Look.LPanel },   // menus, tooltips, drop-downs
+            { "#1E2227", Look.LPanel2 },  // buttons
+            { "#1F2329", Look.LPanel2 },  // PanelHi, picture placeholders
+            { "#292E35", Look.LBorder },  // Line, hover
+            { "#454C56", "#B4BAC4" },     // button hover border
+            { "#555B66", "#7D838E" },     // switch off
+            { "#4A505A", "#7D838E" },     // idle dot
+            { "#D3D6DB", "#FFFFFF" },     // switch knob
             { "#6ED28C", Look.LGreen },   // switch on
-            { "#ECE8F4", Look.LText },    // Text
-            { "#8F88A0", Look.LMuted },   // Muted
-            { "#CFC8DC", "#3D3748" },     // v1.17: quiet text (ghost buttons, pills)
+            { "#ECEEF1", Look.LText },    // Text
+            { "#8F959F", Look.LMuted },   // Muted
+            { "#C8CCD3", "#3A3F48" },     // v1.17: quiet text (ghost buttons, pills)
             { "#A98BE0", Look.LLilac },   // lilac headings
             { "#C8414B", "#F6D5D8" },     // pressed toggle (light red, dark text)
             { "#E05A64", Look.LRed },

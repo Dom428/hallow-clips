@@ -23,7 +23,7 @@ namespace HallowClips
         readonly ClipOps.Info info; readonly double dur, frame;
         const double PW = 548, PH = 308, TW = 548, TH = 54;
         readonly Border pic; readonly Canvas over = new Canvas { Width = PW, Height = PH, Background = Brushes.Transparent, ClipToBounds = true };
-        readonly Border strip = new Border { Width = TW, Height = TH, CornerRadius = new CornerRadius(6), Background = Pal.B("#2E2639") };
+        readonly Border strip = new Border { Width = TW, Height = TH, CornerRadius = new CornerRadius(9), Background = Pal.B("#1F2329") };
         readonly Canvas marks = new Canvas { Width = TW, Height = TH, IsHitTestVisible = false, ClipToBounds = true };
         readonly Rectangle blurBox = new Rectangle { Stroke = Brushes.White, StrokeThickness = 2, StrokeDashArray = new DoubleCollection { 3, 2 }, Fill = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)), Visibility = Visibility.Collapsed, IsHitTestVisible = false };
         readonly TextBlock startText = new TextBlock(), endText = new TextBlock(), sum = new TextBlock(), at = new TextBlock();
@@ -208,7 +208,7 @@ namespace HallowClips
             marks.Children.Clear();
             Func<double, double> X = t => Math.Max(0, Math.Min(TW, t / dur * TW));
             Action<double, double, Brush, double, double> box = (a, b, br, top, h) => { if (b <= a) return; var r = new Rectangle { Width = Math.Max(1, X(b) - X(a)), Height = h, Fill = br }; Canvas.SetLeft(r, X(a)); Canvas.SetTop(r, top); marks.Children.Add(r); };
-            var shade = Pal.Tint(215, "#16121C");
+            var shade = Pal.Tint(215, "#0F1114");
             box(0, Plan.Start, shade, 0, TH); box(Plan.End, dur, shade, 0, TH);
             if (cut && Plan.HasCut)   // taken out: darkened, with a red band
             {

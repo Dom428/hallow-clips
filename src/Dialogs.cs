@@ -44,7 +44,7 @@ namespace HallowClips
         readonly Border startPic = Pic(), endPic = Pic();
         readonly TextBlock startText = new TextBlock(), endText = new TextBlock(), lenText = new TextBlock();
         readonly Slider startS, endS;
-        static Border Pic() { return new Border { Width = 248, Height = 140, CornerRadius = new CornerRadius(8), Background = Pal.B("#2E2639") }; }
+        static Border Pic() { return new Border { Width = 248, Height = 140, CornerRadius = new CornerRadius(12), Background = Pal.B("#1F2329") }; }
         public static string Clock(double s) { if (s < 0) s = 0; return ((int)s / 60) + ":" + (s % 60).ToString("00.0", CultureInfo.InvariantCulture); }
 
         public TrimWindow(string clip, string ffmpeg, ClipOps.Info info) : base("Trim clip", 580)

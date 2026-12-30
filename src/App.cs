@@ -28,14 +28,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Clips")]
 [assembly: AssemblyProduct("Hallow Clips")]
 [assembly: AssemblyDescription("Instant replay: save the last moments of your game")]
-[assembly: AssemblyVersion("1.19.0.0")]
-[assembly: AssemblyFileVersion("1.19.0.0")]
+[assembly: AssemblyVersion("1.20.0.0")]
+[assembly: AssemblyFileVersion("1.20.0.0")]
 
 namespace HallowClips
 {
     public static class Program
     {
-        public const string Version = "1.19";
+        public const string Version = "1.20";
         // tests: no pop-ups, no tray icon, no balloons, no update check (they go to logs in the test data folder)
         public static bool Quiet { get { return Environment.GetEnvironmentVariable("HALLOWCLIPS_TEST_QUIET") == "1"; } }
         [STAThread]
@@ -84,7 +84,7 @@ namespace HallowClips
     {
         [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
         [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
-        readonly TextBlock text = new TextBlock { FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Pal.B("#ECE8F4"), VerticalAlignment = VerticalAlignment.Center };
+        readonly TextBlock text = new TextBlock { FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Pal.B("#ECEEF1"), VerticalAlignment = VerticalAlignment.Center };
         readonly DispatcherTimer hide = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
         readonly FrameworkElement ic; readonly Border frame;
         public Toast()
@@ -92,13 +92,13 @@ namespace HallowClips
             WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; Topmost = true; ShowInTaskbar = false; ShowActivated = false; SizeToContent = SizeToContent.WidthAndHeight; FontFamily = new FontFamily("Segoe UI");
             var sp = new StackPanel { Orientation = Orientation.Horizontal };
             ic = Icons.Make("circle-play", 16, Accent.Brush); ic.Margin = new Thickness(0, 0, 10, 0); sp.Children.Add(ic); sp.Children.Add(text);
-            Content = frame = new Border { Background = Pal.Tint(235, "#1C1724"), BorderBrush = Accent.Brush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 10, 18, 10), Child = sp };
+            Content = frame = new Border { Background = Pal.Tint(235, "#121417"), BorderBrush = Accent.Brush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(16), Padding = new Thickness(16, 10, 18, 10), Child = sp };
             hide.Tick += (s, e) => { hide.Stop(); Hide(); };
             SourceInitialized += (s, e) => { var h = new WindowInteropHelper(this).Handle; SetWindowLong(h, -20, GetWindowLong(h, -20) | 0x20 | 0x80 | 0x08000000); };
         }
         public void Flash(string msg)
         {
-            ((System.Windows.Shapes.Path)ic).Fill = Accent.Brush; frame.BorderBrush = Accent.Brush; frame.Background = Pal.Tint(235, "#1C1724"); text.Foreground = Pal.B("#ECE8F4");   // v1.14: light / dark   // v1.6: follows the Hallow accent
+            ((System.Windows.Shapes.Path)ic).Fill = Accent.Brush; frame.BorderBrush = Accent.Brush; frame.Background = Pal.Tint(235, "#121417"); text.Foreground = Pal.B("#ECEEF1");   // v1.14: light / dark   // v1.6: follows the Hallow accent
             text.Text = msg;   // v1.11: the text and Show() had gone missing in 1.6, so the pop-up never appeared
             if (Program.Quiet) { try { File.AppendAllText(Path.Combine(ClipSettings.Dir, "toast.log"), DateTime.Now.ToString("HH:mm:ss") + " " + msg + Environment.NewLine); } catch { } return; }   // tests: nothing on the screen
             if (!IsVisible) Show(); UpdateLayout();
@@ -549,41 +549,41 @@ namespace HallowClips
         TextBlock statusText;
         void Status(string m) { if (statusText != null) statusText.Text = m; }
 
-        // v1.17: the Hallow Hub look - a slim top bar with text tabs (Clips / Settings), the one accent button (Save a clip now),
-        // settings in groups, quiet clip rows and a slim status bar at the bottom
+        // 1.20 (Graphite): two pages, so no page bar - a plain header with the open page's name, the tools on the right: Record session,
+        // the one accent button (Save a clip now) and an icon for each page; settings in groups, quiet clip rows, a slim status line
         UIElement Build()
         {
             var outer = new DockPanel();
-            // ---- top bar: logo, tabs, then Update (when there is one), Record session and Save a clip now
-            var head = new DockPanel { Height = 56, Margin = new Thickness(20, 0, 20, 0) }; DockPanel.SetDock(head, Dock.Top);
+            var head = new DockPanel { Height = 60, Margin = new Thickness(24, 0, 24, 0) }; DockPanel.SetDock(head, Dock.Top);
             var title = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            try { title.Children.Add(new Image { Source = AppIcon(), Width = 26, Height = 26, Margin = new Thickness(0, 0, 10, 0) }); } catch { }
-            wordmark = new StackPanel { Orientation = Orientation.Horizontal };
-            wordmark.Children.Add(new TextBlock { Text = "HALLOW", FontSize = 17, FontWeight = FontWeights.Bold, Foreground = Accent.Brush, VerticalAlignment = VerticalAlignment.Center });
-            wordmark.Children.Add(new TextBlock { Text = " CLIPS", FontSize = 17, FontWeight = FontWeights.Light, VerticalAlignment = VerticalAlignment.Center });
-            title.Children.Add(wordmark);
+            try { appIcon = new Image { Source = AppIcon(), Width = 28, Height = 28, Margin = new Thickness(0, 0, 12, 0), ToolTip = "Hallow Clips " + Program.Version }; title.Children.Add(appIcon); } catch { }
+            pageTitle = new TextBlock { FontSize = 20, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("Text"), VerticalAlignment = VerticalAlignment.Center }; title.Children.Add(pageTitle);
             DockPanel.SetDock(title, Dock.Left); head.Children.Add(title);
             var saveNow = new Button { Content = "Save a clip now", Style = (Style)FindResource("Accent"), ToolTip = "Same as Ctrl+Alt+S" };
             saveNow.Click += (s, e) => SaveClip(null, "app", null);
             sessionBtn = new Button { Content = "Record session", Style = (Style)FindResource("Ghost"), Margin = new Thickness(0, 0, 8, 0), ToolTip = "Record everything from now until you stop (Ctrl+Alt+R)" };
             sessionBtn.Click += (s, e) => ToggleSession();
-            var hb = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var hb = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
             updateBtn = new Button { Content = "Update", Style = (Style)FindResource("Btn"), Margin = new Thickness(0, 0, 8, 0), Visibility = pending != null ? Visibility.Visible : Visibility.Collapsed };
             if (pending != null) updateBtn.Content = "Update to v" + Updater.Ver(pending.Version);
             updateBtn.Click += (s, e) => InstallUpdate();
             updateBtn.IsVisibleChanged += (s, e) => FitTop(0);
             hb.Children.Add(updateBtn); hb.Children.Add(sessionBtn); hb.Children.Add(saveNow);
             DockPanel.SetDock(hb, Dock.Right); head.Children.Add(hb);
-            // v1.10: the settings fold away (there are many now) - v1.17: they're a tab, so the clips get the whole window
-            var tabs = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(18, 0, 0, 0) };
-            clipsTab = new SwitchToggle { Content = "CLIPS", Style = (Style)FindResource("Tab"), ToolTip = "Your clips" };
-            settingsTab = new SwitchToggle { Content = "SETTINGS", Style = (Style)FindResource("Tab"), ToolTip = "Recording, sound, Discord, highlights and the app" };
+            // v1.17: the settings are a page of their own, so the clips get the whole window
+            Func<string, string, ToggleButton> pageBtn = (name, tip) =>
+            {
+                var t = new SwitchToggle { Content = name, Tag = "icon", Style = (Style)FindResource("Ghost"), Width = 36, Height = 34, Padding = new Thickness(0), ToolTip = tip };
+                System.Windows.Automation.AutomationProperties.SetName(t, name); return t;
+            };
+            clipsTab = pageBtn("Clips", "Clips - your clips"); clipsTab.Margin = new Thickness(12, 0, 4, 0);
+            settingsTab = pageBtn("Settings", "Settings - recording, sound, Discord, highlights and the app");
             clipsTab.Click += (s, e) => ShowPage(false); settingsTab.Click += (s, e) => ShowPage(true);
-            tabs.Children.Add(clipsTab); tabs.Children.Add(settingsTab); head.Children.Add(tabs);
+            hb.Children.Add(clipsTab); hb.Children.Add(settingsTab);
             outer.Children.Add(head);
             outer.SizeChanged += (s, e) => FitTop(e.NewSize.Width);
             // ---- slim status bar: what's going on in the background, and the hotkey
-            var bar = new Border { Background = (Brush)FindResource("Panel"), Height = 30, Padding = new Thickness(24, 0, 24, 0) }; DockPanel.SetDock(bar, Dock.Bottom);
+            var bar = new Border { Height = 34, Padding = new Thickness(24, 0, 24, 0) }; DockPanel.SetDock(bar, Dock.Bottom);
             var bd = new DockPanel();
             var keyHint = new TextBlock { Text = "Ctrl+Alt+S saves a clip", ToolTip = ClipIndex.KeysHelp, Foreground = (Brush)FindResource("Muted"), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
             DockPanel.SetDock(keyHint, Dock.Right); bd.Children.Add(keyHint);
@@ -592,7 +592,7 @@ namespace HallowClips
             var root = new DockPanel { Margin = new Thickness(24, 4, 24, 0) };
             outer.Children.Add(root);
             // ---- status card
-            var card = new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(18, 14, 18, 14), Margin = new Thickness(0, 0, 0, 16) };
+            var card = new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(18, 14, 18, 14), Margin = new Thickness(0, 0, 0, 16) };
             DockPanel.SetDock(card, Dock.Top);
             var cs = new StackPanel();
             var sr = new DockPanel();
@@ -622,7 +622,7 @@ namespace HallowClips
             {
                 set.Children.Add(new TextBlock { Text = name.ToUpperInvariant(), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("Muted"), Margin = new Thickness(2, set.Children.Count == 0 ? 0 : 18, 0, 8) });
                 var inner = new StackPanel();
-                set.Children.Add(new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 10, 16, 10), Child = inner });
+                set.Children.Add(new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(16, 10, 16, 10), Child = inner });
                 return inner;
             };
             Func<string, IEnumerable<Tuple<string, string>>, Func<string>, Action<string>, FrameworkElement> chips = null;
@@ -816,8 +816,7 @@ namespace HallowClips
             foreach (var x in new ButtonBase[] { selectBtn, storeBtn, reel, openF }) hb2.Children.Add(x);
             DockPanel.SetDock(hb2, Dock.Right); ch.Children.Add(hb2);
             var hdr = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            hdr.Children.Add(new TextBlock { Text = "YOUR CLIPS", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0) });
-            countText = new TextBlock { FontSize = 11, Foreground = (Brush)FindResource("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) }; hdr.Children.Add(countText);
+            countText = new TextBlock { FontSize = 12, Foreground = (Brush)FindResource("Muted"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0) }; hdr.Children.Add(countText);
             // v1.18: sort order (remembered) - a quiet button next to the count, the orders in its menu
             sortBtn = new Button { Content = ClipIndex.SortName(S.LibrarySort), Style = (Style)FindResource("Ghost"), FontSize = 11.5, Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Sort your clips: newest, oldest, biggest, longest or by name" };
             var sortMenu = new ContextMenu();
@@ -832,7 +831,7 @@ namespace HallowClips
             ch.Children.Add(hdr);
             page.Children.Add(ch);
             page.Children.Add(BuildFilters());
-            storagePanel = new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 12), Visibility = showStorage ? Visibility.Visible : Visibility.Collapsed };
+            storagePanel = new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 12), Visibility = showStorage ? Visibility.Visible : Visibility.Collapsed };
             DockPanel.SetDock(storagePanel, Dock.Top); page.Children.Add(storagePanel);
             if (showStorage) FillStorage();
             selectBar = BuildSelectBar(); DockPanel.SetDock(selectBar, Dock.Top); page.Children.Add(selectBar);
@@ -845,22 +844,22 @@ namespace HallowClips
             return outer;
         }
 
-        FrameworkElement settingsPanel, clipsPage; StackPanel wordmark; ToggleButton clipsTab, settingsTab; bool showSettings; Button anywayBtn;
+        FrameworkElement settingsPanel, clipsPage; Image appIcon; TextBlock pageTitle; ToggleButton clipsTab, settingsTab; bool showSettings; Button anywayBtn;
         // v1.17: Clips or Settings
         void ShowPage(bool settings)
         {
-            showSettings = settings;
+            showSettings = settings; if (pageTitle != null) pageTitle.Text = settings ? "Settings" : "Clips";
             if (settingsPanel != null) settingsPanel.Visibility = settings ? Visibility.Visible : Visibility.Collapsed;
             if (clipsPage != null) clipsPage.Visibility = settings ? Visibility.Collapsed : Visibility.Visible;
             if (clipsTab != null) clipsTab.IsChecked = !settings;
             if (settingsTab != null) settingsTab.IsChecked = settings;
         }
-        // v1.17: narrow window with an update waiting - the logo keeps just its icon, so the buttons never overlap the tabs
+        // v1.17: narrow window with an update waiting - the app's icon gives way, so the page's name and the buttons always fit
         void FitTop(double w)
         {
-            if (wordmark == null || updateBtn == null) return;
+            if (appIcon == null || updateBtn == null) return;
             if (w <= 0) w = ActualWidth > 0 ? ActualWidth : Width;
-            wordmark.Visibility = updateBtn.Visibility == Visibility.Visible && w < 860 ? Visibility.Collapsed : Visibility.Visible;
+            appIcon.Visibility = updateBtn.Visibility == Visibility.Visible && w < 760 ? Visibility.Collapsed : Visibility.Visible;
         }
         void Restart() { if (rec.Running) rec.Stop(); rec.NoWebcam = false; rec.NoRam = false; Decide(); }
 
@@ -871,7 +870,7 @@ namespace HallowClips
             ffState.Text = ok ? "Records on your graphics card - " + S.Seconds + " s clips at " + S.Fps + " fps. Clips go to " + S.ClipsFolder + "." :
                 "Hallow Clips needs its video engine (free) - it downloads once and is checked before use. Details: FFmpeg, from GitHub.";
             bool on = rec.Running || (Snap.On && ok);
-            dot.Background = on ? B("#E0424C") : B("#5A5268");
+            dot.Background = on ? B("#E0424C") : B("#4A505A");
             var paused = PausedFor;   // v1.11
             if (paused != null) dot.Background = B("#E0A030");
             if (trayAnyway != null) { trayAnyway.Visible = DiscordChoice; trayAnyway.Checked = recordAnyway; }
@@ -973,7 +972,7 @@ namespace HallowClips
                     lastDay = day;
                 }
                 // v1.17: a quiet row - no card or line; under the mouse (or keyboard) it gets a soft background and shows its buttons
-                var fi = f; idx++; var row = new Border { Background = Brushes.Transparent, CornerRadius = new CornerRadius(10), Padding = new Thickness(8, 8, 10, 8), Margin = new Thickness(0, 0, 0, 4) };
+                var fi = f; idx++; var row = new Border { Background = Brushes.Transparent, CornerRadius = new CornerRadius(16), Padding = new Thickness(8, 8, 10, 8), Margin = new Thickness(0, 0, 0, 4) };
                 // v1.18: a row takes the keyboard focus (arrow keys, Enter, F, E, D, F2, Del - see OnListKey)
                 row.Focusable = true; row.FocusVisualStyle = null; row.Tag = fi.FullName; rowsShown.Add(Tuple.Create(row, fi));
                 row.MouseLeftButtonDown += (s, e) => { if (!e.Handled) row.Focus(); };
@@ -999,7 +998,7 @@ namespace HallowClips
                     row.Cursor = Cursors.Hand;
                     row.MouseLeftButtonUp += (s, e) => { var src = e.OriginalSource as DependencyObject; if (src != null && FindParent<ButtonBase>(src) == null) { cb.IsChecked = cb.IsChecked != true; mark(); } };   // a click on the row (not a button) ticks it
                 }
-                var thumb = new Border { Width = 128, Height = 72, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 14, 0), Background = B("#2E2639") };
+                var thumb = new Border { Width = 128, Height = 72, CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 14, 0), Background = B("#1F2329") };
                 DockPanel.SetDock(thumb, Dock.Left); dp.Children.Add(thumb);
                 if (damaged) { var di = Icons.Make("film", 22, (Brush)FindResource("Muted")); di.Opacity = 0.6; di.HorizontalAlignment = HorizontalAlignment.Center; di.VerticalAlignment = VerticalAlignment.Center; thumb.Child = di; }   // v1.18: no picture to show
                 else Thumb(fi.FullName, thumb);
@@ -1171,7 +1170,7 @@ namespace HallowClips
         // ---- v1.12: Select - pick several clips, then move them to the Recycle Bin together (asks first)
         FrameworkElement BuildSelectBar()
         {
-            var b = new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 6, 8, 6), Margin = new Thickness(0, 0, 0, 10), Visibility = selecting ? Visibility.Visible : Visibility.Collapsed };
+            var b = new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 6, 8, 6), Margin = new Thickness(0, 0, 0, 10), Visibility = selecting ? Visibility.Visible : Visibility.Collapsed };
             var d = new DockPanel();
             delSel = new Button { Content = "Move to Recycle Bin", Style = (Style)FindResource("Ghost"), Margin = new Thickness(4, 0, 0, 0), Foreground = B("#FF8A90"), ToolTip = "Asks first; you can restore them from the Recycle Bin" };
             delSel.Click += (s, e) => DeleteSelected();

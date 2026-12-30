@@ -7,6 +7,10 @@ HOW TO INSTALL
 4. The first time, click "Set up the video engine" - it downloads the free FFmpeg recorder (about 171 MB) from GitHub
    and checks it before use.
 
+WHAT'S NEW IN 1.20
+- A new look: neutral black or clean white and rounder corners. Clips and Settings are the two icons at the top right (hover for the
+  name).
+
 WHAT'S NEW IN 1.19
 - Switches, tabs and option buttons work for screen readers and other accessibility tools: flipping one saves the
   setting or opens the page, just like a click.

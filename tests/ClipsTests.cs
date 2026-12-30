@@ -262,6 +262,19 @@ namespace HallowClips.Tests
             Ok(space.Visibility == Visibility.Collapsed, "1.18 window: no low space line with room");
             st = js.Deserialize<Dictionary<string, object>>((string)Call(w, "StatusJson"));
             Ok((string)((Dictionary<string, object>)st["library"])["space"] == "ok", "1.18 status: space ok with room");
+            // 1.20, the Graphite look: neutral greys, both pages one click away with an icon and a name, everything beside the title at the
+            // smallest window - with an update waiting too
+            var greys = new[] { "Bg", "Panel", "PanelHi", "Line", "Text", "Muted" }.Select(k => ((System.Windows.Media.SolidColorBrush)app.FindResource(k)).Color).ToList();
+            Ok(greys.All(x => x.G >= x.R && Math.Max(x.G, x.B) - x.R <= 20), "1.20 look: the greys are neutral, no purple tint");
+            var clipsBtn = (System.Windows.Controls.Primitives.ToggleButton)Field(w, "clipsTab"); var setBtn = (System.Windows.Controls.Primitives.ToggleButton)Field(w, "settingsTab"); var head = (TextBlock)Field(w, "pageTitle");
+            Ok(Icons.Get(Icons.ForLabel(clipsBtn.Content as string)) != null && Icons.Get(Icons.ForLabel(setBtn.Content as string)) != null, "1.20 look: both pages have an icon");
+            var click = new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent);
+            setBtn.RaiseEvent(click); Ok(head.Text == "Settings" && ((FrameworkElement)Field(w, "settingsPanel")).Visibility == Visibility.Visible && setBtn.IsChecked == true && clipsBtn.IsChecked == false, "1.20 look: the gear opens Settings");
+            ((Button)Field(w, "updateBtn")).Content = "Update to v1.20.1"; ((Button)Field(w, "updateBtn")).Visibility = Visibility.Visible; w.GetType().GetMethod("FitTop", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(w, new object[] { w.MinWidth });
+            Snap.Save(w, Path.Combine(dir, "smallest.png"), w.MinWidth, w.MinHeight);
+            var bar = (FrameworkElement)setBtn.Parent; var hd = (FrameworkElement)bar.Parent; var titleEnd = head.TranslatePoint(new Point(head.ActualWidth, 0), hd).X; var firstX = ((Button)Field(w, "updateBtn")).TranslatePoint(new Point(0, 0), hd).X; var lastX = setBtn.TranslatePoint(new Point(setBtn.ActualWidth, 0), hd).X;
+            Ok(head.ActualWidth > 20 && firstX > titleEnd && lastX <= hd.ActualWidth + 0.5, "1.20 look: the title, Update and every button fit at the smallest window (" + Math.Round(titleEnd) + " < " + Math.Round(firstX) + ", " + Math.Round(lastX) + " of " + Math.Round(hd.ActualWidth) + ")");
+            clipsBtn.RaiseEvent(click); Ok(head.Text == "Clips" && ((FrameworkElement)Field(w, "clipsPage")).Visibility == Visibility.Visible && clipsBtn.IsChecked == true, "1.20 look: the film icon goes back to the clips");
             // (not closed: Close() would run Quit, which shuts the test Application down)
         }
         static IEnumerable<string> Texts(DependencyObject d)

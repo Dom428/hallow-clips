@@ -42,7 +42,7 @@ namespace HallowClips
             sel = new Border { Height = H, Background = new SolidColorBrush(Color.FromArgb(0x55, ac.R, ac.G, ac.B)), BorderBrush = Accent.Brush, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(3), IsHitTestVisible = false };
             wave.Children.Add(sel);
             wave.MouseLeftButtonDown += (s, e) => Pick(e.GetPosition(wave).X / W * dur - len / 2);
-            sp.Children.Add(new Border { Background = Pal.B("#2E2639"), CornerRadius = new CornerRadius(8), Padding = new Thickness(0), Child = wave, HorizontalAlignment = HorizontalAlignment.Left });
+            sp.Children.Add(new Border { Background = Pal.B("#1F2329"), CornerRadius = new CornerRadius(12), Padding = new Thickness(0), Child = wave, HorizontalAlignment = HorizontalAlignment.Left });
             slider = new Slider { Minimum = 0, Maximum = Math.Max(0.01, dur - len), Style = (Style)FindResource("HFader"), Margin = new Thickness(0, 10, 0, 0) };
             slider.ValueChanged += (s, e) => { if (Math.Abs(slider.Value - start) > 0.0005) Pick(slider.Value); };
             sp.Children.Add(slider);

@@ -32,7 +32,7 @@ namespace HallowClips
                 d.Children.Add(nm); list.Children.Add(d);
             }
             if (n > max) list.Children.Add(new TextBlock { Text = "and " + (n - max) + " more", Foreground = (Brush)FindResource("Muted"), Margin = new Thickness(0, 4, 0, 0) });
-            sp.Children.Add(new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 8, 12, 8), Child = list });
+            sp.Children.Add(new Border { Background = (Brush)FindResource("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(12, 8, 12, 8), Child = list });
             sp.Children.Add(new TextBlock { Text = "You can restore them from the Recycle Bin. Copies made from them (trimmed copies, highlight reels, Discord copies) stay where they are.", Foreground = (Brush)FindResource("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) });
             sp.Children.Add(Foot("Move to Recycle Bin", () => { Ok = true; Close(); }));
             Content = sp;
